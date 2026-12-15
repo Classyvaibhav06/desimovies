@@ -30,6 +30,10 @@ import {
   Search as SearchIcon,
   User,
   X,
+  ArrowLeft,
+  SlidersHorizontal,
+  ShieldCheck,
+  ShieldOff,
   ChevronRight,
   ChevronLeft,
   Volume2,
@@ -121,33 +125,57 @@ type InitialDetail = {
   anilistId?: number;
 };
 
+/**
+ * `blockAds` marks sources that tolerate a sandboxed iframe. Sandboxing is
+ * what stops the embed from opening popup/popunder ads or navigating our tab
+ * away — but some providers detect it and refuse to play (Vidy does), so
+ * those opt out here.
+ */
 const EMBED_SOURCES = [
   {
     id: "vidy",
     name: "Vidy (HD Player)",
     url: "https://www.vidy.st",
+    blockAds: false,
   },
   {
     id: "vidsrc_wiki",
     name: "Source 1 (VidSrc Wiki)",
     url: "https://vidsrc.wiki",
+    blockAds: true,
   },
   {
     id: "cinesrc",
     name: "Source 2 (CineSrc)",
     url: "https://cinesrc.st",
+    blockAds: true,
   },
   {
     id: "vidsrc_su",
     name: "Source 3 (VidSrc SU)",
     url: "https://vidsrc.su",
+    blockAds: true,
   },
   {
     id: "autoembed",
     name: "Source 4 (AutoEmbed)",
     url: "https://autoembed.co",
+    blockAds: true,
   },
 ];
+
+/**
+ * Sandboxing tokens for the ad/redirect guard.
+ *
+ * Deliberately omitted:
+ *   - allow-popups              → blocks popup / popunder ad tabs
+ *   - allow-top-navigation      → blocks the embed redirecting our tab
+ *
+ * Everything the player legitimately needs is kept (scripts, its own
+ * storage, forms, autoplay/fullscreen/PiP via the `allow` attribute).
+ */
+const ADGUARD_SANDBOX =
+  "allow-scripts allow-same-origin allow-forms allow-presentation allow-downloads allow-modals";
 
 /**
  * Builds a TMDB-namespace embed URL.
@@ -399,6 +427,10 @@ export default function StreamDashboard({
   const [isSearchLoading, setIsSearchLoading] = useState(false);
   const [isSearchOpen, setIsSearchOpen] = useState(false);
   const [isPlayerOpen, setIsPlayerOpen] = useState(Boolean(initialPlayback));
+  const [isPlayerChromeHidden, setIsPlayerChromeHidden] = useState(false);
+  // Ad/redirect guard: sandbox the embed so it can't pop tabs or navigate
+  // our page away. Toggleable from the player control bar.
+  const [isAdGuardOn, setIsAdGuardOn] = useState(true);
   const [isMuted, setIsMuted] = useState(true);
   const [activeSection, setActiveSection] = useState<SectionKey>("home");
   const [heroIndex, setHeroIndex] = useState(0);
@@ -965,6 +997,15 @@ export default function StreamDashboard({
     [selectedMediaType, selectedMovieId, season, episode, selectedSource, selectedSportsChannel, selectedSportsSource, resumeAt, selectedAnilistId, animeTmdbFallbackForSelection, animeSourceMode],
   );
 
+  // Which sources the ad/redirect guard applies to right now.
+  const currentSourceSupportsAdGuard = Boolean(
+    EMBED_SOURCES.find((s) => s.id === selectedSource)?.blockAds,
+  );
+  const adGuardSandbox =
+    isAdGuardOn && !selectedSportsChannel && currentSourceSupportsAdGuard
+      ? ADGUARD_SANDBOX
+      : undefined;
+
   const heroList = useMemo(() => {
     const pool =
       activeSection === "my-list"
@@ -1139,10 +1180,28 @@ export default function StreamDashboard({
     }, 300);
   }
 
+  // Show the controls again whenever the player (re)opens.
+  useEffect(() => {
+    if (isPlayerOpen) setIsPlayerChromeHidden(false);
+  }, [isPlayerOpen]);
+
   function closePlayer() {
     setIsPlayerOpen(false);
+    setIsPlayerChromeHidden(false);
     setSelectedSportsChannel(null);
     if (isWatchRoute) router.push("/");
+  }
+
+  // Back arrow inside the player: return to the previous step instead of
+  // always forcing a redirect home. Falls back to home when there is no
+  // in-app history to go back to.
+  function handlePlayerBack() {
+    if (isWatchRoute) {
+      if (window.history.length > 1) router.back();
+      else router.push("/");
+      return;
+    }
+    closePlayer();
   }
 
   function playSports(channel: any) {
@@ -1721,25 +1780,49 @@ export default function StreamDashboard({
             <div className="relative flex-grow overflow-auto" style={{ WebkitOverflowScrolling: "touch" }}>
               <iframe
                 id="player-iframe"
+                key={adGuardSandbox ? "adguard" : "plain"}
                 src={embedUrl}
                 className="absolute inset-0 h-full w-full border-0"
                 scrolling="no"
                 allowFullScreen
                 allow="encrypted-media; autoplay *; fullscreen *; picture-in-picture *"
+                sandbox={adGuardSandbox}
                 referrerPolicy="no-referrer"
                 style={{ pointerEvents: "auto" }}
               />
 
+              {/* Back: return to the previous step/page */}
               <button
-                onClick={closePlayer}
-                className="absolute right-3 top-3 z-50 rounded-full bg-black/60 p-2 text-white transition-all hover:scale-110 hover:bg-black/80 md:right-8 md:top-8"
-                title="Close Player"
+                onClick={handlePlayerBack}
+                className="absolute left-3 top-3 z-50 rounded-full bg-black/60 p-2 text-white transition-all hover:scale-110 hover:bg-black/80 md:left-8 md:top-8"
+                title="Go back"
               >
-                <X className="h-6 w-6" />
+                <ArrowLeft className="h-6 w-6" />
               </button>
+
+              {/* Cross: hides the player controls without leaving the player */}
+              {!isPlayerChromeHidden ? (
+                <button
+                  onClick={() => setIsPlayerChromeHidden(true)}
+                  className="absolute right-3 top-3 z-50 rounded-full bg-black/60 p-2 text-white transition-all hover:scale-110 hover:bg-black/80 md:right-8 md:top-8"
+                  title="Hide player controls"
+                >
+                  <X className="h-6 w-6" />
+                </button>
+              ) : (
+                <button
+                  onClick={() => setIsPlayerChromeHidden(false)}
+                  className="absolute right-3 top-3 z-50 rounded-full bg-black/60 p-2 text-white transition-all hover:scale-110 hover:bg-black/80 md:right-8 md:top-8"
+                  title="Show player controls"
+                >
+                  <SlidersHorizontal className="h-6 w-6" />
+                </button>
+              )}
             </div>
 
-            <div className="flex flex-wrap items-center gap-4 border-t border-white/10 bg-[#141414] px-4 py-4 md:px-12">
+            <div
+              className={`${isPlayerChromeHidden ? "hidden" : "flex"} flex-wrap items-center gap-4 border-t border-white/10 bg-[#141414] px-4 py-4 md:px-12`}
+            >
               {selectedSportsChannel && (
                 <div className="flex flex-wrap items-end gap-3">
                   <div className="flex flex-col gap-1">
@@ -1869,6 +1952,43 @@ export default function StreamDashboard({
                     </div>
                   </div>
                 </>
+              )}
+
+              {!selectedSportsChannel && (
+                <div className="flex flex-col gap-1">
+                  <label className="text-[10px] font-semibold uppercase tracking-[0.12em] text-[#6f6f6f]">
+                    Ad Guard
+                  </label>
+                  <button
+                    onClick={() => setIsAdGuardOn((v) => !v)}
+                    disabled={!currentSourceSupportsAdGuard}
+                    title={
+                      currentSourceSupportsAdGuard
+                        ? isAdGuardOn
+                          ? "Blocking popup ads and page redirects — click to allow them"
+                          : "Popup ads and redirects are allowed — click to block them"
+                        : "This source detects sandboxed frames and refuses to play with the guard on"
+                    }
+                    className={`inline-flex h-[38px] cursor-pointer items-center gap-1.5 rounded-lg border px-4 text-xs font-semibold transition-colors ${
+                      !currentSourceSupportsAdGuard
+                        ? "cursor-not-allowed border-white/5 bg-[#1a1a1a] text-[#5f5f5f]"
+                        : isAdGuardOn
+                          ? "border-emerald-500/40 bg-emerald-500/10 text-emerald-400 hover:bg-emerald-500/20"
+                          : "border-white/10 bg-[#212121] text-[#9a9a9a] hover:bg-white/10"
+                    }`}
+                  >
+                    {isAdGuardOn && currentSourceSupportsAdGuard ? (
+                      <ShieldCheck className="h-4 w-4" />
+                    ) : (
+                      <ShieldOff className="h-4 w-4" />
+                    )}
+                    {currentSourceSupportsAdGuard
+                      ? isAdGuardOn
+                        ? "Guard On"
+                        : "Guard Off"
+                      : "Unsupported"}
+                  </button>
+                </div>
               )}
 
               <div className="w-full sm:ml-auto sm:w-auto">
