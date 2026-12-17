@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Bebas_Neue, Inter } from "next/font/google";
 import Script from "next/script";
 import { SmoothScrollProvider } from "@/components/smooth-scroll";
+import { AdsterraAds } from "@/components/adsterra";
 import "lenis/dist/lenis.css";
 import "./globals.css";
 
@@ -42,6 +43,8 @@ export default function RootLayout({
     >
       <body className="font-[var(--font-body)]" suppressHydrationWarning>
         <SmoothScrollProvider>{children}</SmoothScrollProvider>
+        {/* Adsterra ads (no-op until a real key is set in lib/ads.ts) */}
+        <AdsterraAds />
         {/* Cloudflare Web Analytics */}
         <Script
           src="https://static.cloudflareinsights.com/beacon.min.js"
