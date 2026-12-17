@@ -1,36 +1,61 @@
 /**
  * Adsterra integration.
  *
- * Paste the exact code Adsterra generated for your site into
- * `ADSTERRA_SNIPPET` below — verbatim, no edits. It is injected in document
- * order so the `atOptions` config always runs before the `invoke.js` loader,
- * which is what Adsterra requires.
+ * Each unit below holds the exact code Adsterra generated — verbatim, no
+ * edits. They are injected in document order so scripts run in the sequence
+ * Adsterra expects.
  *
- * The ads switch on automatically as soon as a real key replaces the
- * placeholder, so you never have to remember to flip a flag.
+ * `position` follows Adsterra's placement guidance:
+ *   - Popunder    → "head" (before </head>)
+ *   - Social Bar  → "body" (before </body>)
+ *   - Native Banner → "body", kept in document order so it sits in the flow
+ *
+ * Set `enabled: false` on any unit to switch it off without deleting the code.
  */
 
-const PLACEHOLDER_KEY = "YOUR_ADSTERRA_KEY_HERE";
+export type AdUnit = {
+  /** Stable key, also used as the DOM id of the injected host. */
+  id: string;
+  /** Human-readable name for the dashboard/console. */
+  name: string;
+  position: "head" | "body";
+  /** Raw Adsterra snippet, exactly as handed over. */
+  code: string;
+  enabled: boolean;
+};
+
+export const AD_UNITS: AdUnit[] = [
+  {
+    id: "adsterra-popunder",
+    name: "Popunder",
+    position: "head",
+    enabled: true,
+    code: `<script data-cfasync="false" src="https://aarems.org/1/b2ee00097fd439befcd63b236a1d6cdf"></script>`,
+  },
+  {
+    id: "adsterra-social-bar",
+    name: "Social Bar",
+    position: "body",
+    enabled: true,
+    code: `<script data-cfasync="false" src="https://bancadeltempoidea.org/14/32723cbb8c9031d3c284dbcaa65755eb"></script>`,
+  },
+  {
+    id: "adsterra-native-banner",
+    name: "Native Banner",
+    position: "body",
+    enabled: true,
+    code: `<script async fetchpriority="high" data-cfasync="false" src="https://bancadeltempoidea.org/21/49011cf899a2f4d33a485068d593ebf6"></script>
+<div id="container-49011cf899a2f4d33a485068d593ebf6"></div>`,
+  },
+];
 
 /**
- * Where Adsterra asked you to put the code. Adsterra's guidance:
- *   - popunder / "Social Bar" → "head"
- *   - banner / iframe units   → "body"
+ * Smartlink is a monetised *URL*, not an embeddable script — pointing an
+ * outbound link at it earns on the click. Kept here so it isn't lost; wire it
+ * into a "Download"/external link when you want to use it.
  */
-export const ADSTERRA_POSITION: "head" | "body" = "body";
+export const ADSTERRA_SMARTLINK =
+  "https://directyp.org/4/83f53698126b013d271a5b20f8a42c28";
 
-export const ADSTERRA_SNIPPET = `
-<script type="text/javascript">
-    atOptions = {
-        'key' : '${PLACEHOLDER_KEY}',
-        'format' : 'iframe',
-        'height' : 50,
-        'width' : 320,
-        'params' : {}
-    };
-</script>
-<script type="text/javascript" src="//www.highperformanceformat.com/${PLACEHOLDER_KEY}/invoke.js"></script>
-`;
-
-/** True once a real Adsterra key has been pasted into `ADSTERRA_SNIPPET`. */
-export const isAdsterraConfigured = !ADSTERRA_SNIPPET.includes(PLACEHOLDER_KEY);
+/** Units that should actually be injected. */
+export const activeAdUnits = AD_UNITS.filter((unit) => unit.enabled);
