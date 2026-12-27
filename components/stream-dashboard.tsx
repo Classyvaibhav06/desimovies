@@ -12,6 +12,7 @@ import type {
   MovieSummary,
 } from "@/lib/tmdb";
 import { MovieCard, MovieRow } from "@/components/movie-card";
+import { NewYearCountdown } from "@/components/winter/new-year-countdown";
 import { useSmoothScroll } from "@/components/smooth-scroll";
 import { backdropUrl, posterUrl } from "@/lib/media-urls";
 import {
@@ -45,6 +46,7 @@ import {
   Sparkles,
   Menu,
   MoreHorizontal,
+  Snowflake,
   Star,
 } from "lucide-react";
 
@@ -1481,21 +1483,28 @@ export default function StreamDashboard({
       {/* Navbar — fully transparent, stays transparent while scrolling */}
       <nav className="fixed inset-x-0 top-0 z-[100]">
         <div className="flex w-full items-center justify-between gap-3 px-4 pt-4 sm:px-6 md:px-10 lg:px-14">
-          {/* Logo */}
-          <button
-            onClick={() => goToSection("home")}
-            aria-label="DesiMovies home"
-            className="relative shrink-0 select-none drop-shadow-[0_4px_18px_rgba(0,0,0,0.55)]"
-          >
-            <Image
-              src="/desimovies-logo.png"
-              alt="DesiMovies"
-              width={200}
-              height={68}
-              priority
-              className="h-9 w-auto sm:h-10 lg:h-12"
-            />
-          </button>
+          {/* Logo + winter badge */}
+          <div className="flex items-center gap-3">
+            <button
+              onClick={() => goToSection("home")}
+              aria-label="DesiMovies home"
+              className="relative shrink-0 select-none drop-shadow-[0_4px_18px_rgba(0,0,0,0.55)]"
+            >
+              <Image
+                src="/desimovies-logo.png"
+                alt="DesiMovies"
+                width={200}
+                height={68}
+                priority
+                className="h-9 w-auto sm:h-10 lg:h-12"
+              />
+            </button>
+
+            <span className="hidden items-center gap-1.5 rounded-full border border-sky-300/30 bg-sky-400/10 px-3 py-1.5 text-[10px] font-bold uppercase tracking-[0.16em] text-sky-100 shadow-[0_10px_30px_rgba(0,0,0,0.45)] backdrop-blur-xl sm:inline-flex">
+              <Snowflake className="h-3 w-3" aria-hidden="true" />
+              Winter
+            </span>
+          </div>
 
           <div className="flex items-center gap-2 sm:gap-3">
             {/* Desktop pill nav */}
@@ -2176,6 +2185,9 @@ export default function StreamDashboard({
       {!isPlayerOpen && (
         <>
           <div className="relative z-30 -mt-10 space-y-2 pb-20 md:-mt-16">
+            {/* Winter update — live countdown to the New Year (home only) */}
+            {activeSection === "home" && <NewYearCountdown />}
+
             {/* Continue Watching Section (Only in Home) */}
             {activeSection === "home" && watchHistory.length > 0 && (
               <div className="scroll-row">
@@ -2384,6 +2396,9 @@ export default function StreamDashboard({
                   title={isTop10 ? "TOP 10 on DesiMovies" : category.label}
                   movies={category.movies}
                   isTop10={isTop10}
+                  className={
+                    category.key === "christmas" ? "scroll-row--winter" : undefined
+                  }
                   onOpen={openDetail}
                   onToggleList={toggleMyList}
                   isInList={isInMyList}
@@ -2423,6 +2438,10 @@ export default function StreamDashboard({
             <div className="mt-8 flex flex-wrap items-center gap-4">
               <p className="text-[11px] text-[#6f6f6f]">
                 © 2026 DesiMovies. All rights reserved.
+              </p>
+              <p className="flex items-center gap-1.5 text-[11px] text-sky-200/70">
+                <Snowflake className="h-3 w-3" aria-hidden="true" />
+                Happy holidays from the DesiMovies crew
               </p>
             </div>
           </footer>

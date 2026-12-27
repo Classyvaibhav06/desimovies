@@ -106,6 +106,33 @@ const CATEGORY_CONFIGS: Array<{ key: string; label: string; endpoint: string; me
   }
 ];
 
+/**
+ * Winter update — curated holiday classics.
+ *
+ * Each title is resolved through TMDB search (title + release year) at build
+ * time instead of hardcoding ids, so a wrong/renumbered id can never point the
+ * row at the wrong film. Search is split into small batches to stay well
+ * inside TMDB's per-10s rate limit.
+ */
+const CHRISTMAS_TITLES: Array<{ title: string; year: number }> = [
+  { title: "Home Alone", year: 1990 },
+  { title: "Home Alone 2: Lost in New York", year: 1992 },
+  { title: "Die Hard", year: 1988 },
+  { title: "How the Grinch Stole Christmas", year: 2000 },
+  { title: "The Grinch", year: 2018 },
+  { title: "Love Actually", year: 2003 },
+  { title: "The Holiday", year: 2006 },
+  { title: "Elf", year: 2003 },
+  { title: "National Lampoon's Christmas Vacation", year: 1989 },
+  { title: "The Polar Express", year: 2004 },
+  { title: "Klaus", year: 2019 },
+  { title: "Red One", year: 2024 },
+  { title: "It's a Wonderful Life", year: 1946 },
+  { title: "Arthur Christmas", year: 2011 },
+  { title: "The Christmas Chronicles", year: 2018 },
+  { title: "Home Alone 3", year: 1997 },
+];
+
 const FALLBACK_MOVIES_BY_CATEGORY: Record<
   string,
   Array<{ id: number; title: string; posterPath: string | null; releaseDate: string; rating: number }>
@@ -379,9 +406,54 @@ export async function getCategoryMovies(): Promise<CategoryWithMovies[]> {
   return categories;
 }
 
+/**
+ * Resolves the curated holiday list into real TMDB movies, two small batches
+ * at a time. A title is only accepted when the returned release year is within
+ * a year of the expected one, so a fuzzy search match can never masquerade as
+ * the film we asked for. Failures are swallowed per-title; the caller simply
+ * drops the rail if too little survives.
+ */
+async function fetchChristmasMovies(): Promise<MovieSummary[]> {
+  const results: MovieSummary[] = [];
+  const seen = new Set<number>();
+
+  for (let i = 0; i < CHRISTMAS_TITLES.length; i += 8) {
+    const batch = CHRISTMAS_TITLES.slice(i, i + 8);
+    const found = await Promise.all(
+      batch.map(async ({ title, year }) => {
+        const endpoint =
+          `/search/movie?query=${encodeURIComponent(title)}` +
+          `&primary_release_year=${year}&include_adult=false`;
+        try {
+          const movies = await fetchTmdb(endpoint, "movie");
+          const match = movies[0];
+          if (!match) return null;
+          const releaseYear = Number(match.releaseDate.slice(0, 4));
+          if (releaseYear && Math.abs(releaseYear - year) > 1) return null;
+          return match;
+        } catch {
+          return null;
+        }
+      }),
+    );
+
+    for (const movie of found) {
+      if (!movie || seen.has(movie.id)) continue;
+      seen.add(movie.id);
+      results.push(movie);
+    }
+  }
+
+  return results;
+}
+
 async function loadCategoryMovies(): Promise<CategoryWithMovies[]> {
   const seenMovieIds = new Set<number>();
   const seenTvIds = new Set<number>();
+
+  // Kick off the holiday rail alongside the standard catalogue so it costs no
+  // extra wall-clock time on a cold cache.
+  const christmasPromise = fetchChristmasMovies();
 
   const rawCategories = await Promise.all(CATEGORY_CONFIGS.map(async (category) => {
     try {
@@ -418,6 +490,18 @@ async function loadCategoryMovies(): Promise<CategoryWithMovies[]> {
     })),
   ]);
   rawCategories.push(...animeCategories);
+
+  // Winter update — holiday rail sits right under Trending so it reads as the
+  // first themed row without taking over the hero rotation.
+  const christmasMovies = await christmasPromise;
+  if (christmasMovies.length >= 3) {
+    rawCategories.splice(1, 0, {
+      key: "christmas",
+      label: "Christmas Movie Specials",
+      mediaType: "movie" as const,
+      movies: christmasMovies,
+    });
+  }
 
   // Filter out duplicates across categories so every row showcases unique recommendations
   return rawCategories.map((category) => {

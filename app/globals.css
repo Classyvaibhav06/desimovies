@@ -531,3 +531,82 @@ html.lenis {
 .animate-fade-in {
   animation: fadeInOpacity 900ms ease-out forwards;
 }
+
+/* ------------------------------------------------------------------
+   Winter update — snowfall, holiday rail, countdown
+   ------------------------------------------------------------------ */
+@keyframes winter-fall {
+  0% {
+    transform: translate3d(0, -12vh, 0) rotate(0deg);
+  }
+  100% {
+    transform: translate3d(var(--drift, 0px), 112vh, 0) rotate(360deg);
+  }
+}
+
+.snowfall {
+  /* Inert for both pointer and assistive tech; purely visual. */
+  pointer-events: none;
+}
+
+.snowflake {
+  position: absolute;
+  top: -10vh;
+  border-radius: 50%;
+  background: radial-gradient(
+    circle at 32% 32%,
+    #ffffff 0%,
+    rgba(255, 255, 255, 0.75) 45%,
+    rgba(255, 255, 255, 0) 72%
+  );
+  animation-name: winter-fall;
+  animation-timing-function: linear;
+  animation-iteration-count: infinite;
+  will-change: transform;
+}
+
+/* Holiday rail — icy heading with a snowflake marker. */
+.scroll-row--winter .row-heading {
+  color: #e8f6ff;
+}
+
+.scroll-row--winter .row-heading::before {
+  content: "\2744\FE0E ";
+  color: #7dd3fc;
+}
+
+.scroll-row--winter .scroll-row__track {
+  gap: 10px;
+}
+
+/* Countdown card — subtle icy glow along the top edge. */
+.winter-countdown {
+  position: relative;
+  overflow: hidden;
+}
+
+.winter-countdown::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto 0;
+  height: 1px;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    rgba(125, 211, 252, 0.85),
+    rgba(255, 255, 255, 0.55),
+    rgba(125, 211, 252, 0.85),
+    transparent
+  );
+}
+
+.winter-countdown__unit {
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .snowflake {
+    animation: none;
+    display: none;
+  }
+}

@@ -3,6 +3,7 @@ import { Bebas_Neue, Inter } from "next/font/google";
 import Script from "next/script";
 import { SmoothScrollProvider } from "@/components/smooth-scroll";
 import { AdsterraAds } from "@/components/adsterra";
+import { WinterSnow } from "@/components/winter/snowfall";
 import "lenis/dist/lenis.css";
 import "./globals.css";
 
@@ -43,6 +44,8 @@ export default function RootLayout({
     >
       <body className="font-[var(--font-body)]" suppressHydrationWarning>
         <SmoothScrollProvider>{children}</SmoothScrollProvider>
+        {/* Winter update — decorative snowfall above content, below the player */}
+        <WinterSnow />
         {/* Adsterra ads (no-op until a real key is set in lib/ads.ts) */}
         <AdsterraAds />
         {/* Cloudflare Web Analytics */}

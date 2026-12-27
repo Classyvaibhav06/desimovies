@@ -126,6 +126,8 @@ type MovieRowProps<T extends RailItem> = {
   title: string;
   movies: T[];
   isTop10?: boolean;
+  /** Optional extra class on the row <section> (e.g. the winter rail tint). */
+  className?: string;
   onOpen: (movie: T) => void;
   onToggleList?: (movie: T) => void;
   isInList?: (movie: T) => boolean;
@@ -135,6 +137,7 @@ export function MovieRow<T extends RailItem>({
   title,
   movies,
   isTop10 = false,
+  className,
   onOpen,
   onToggleList,
   isInList,
@@ -170,7 +173,9 @@ export function MovieRow<T extends RailItem>({
   };
 
   return (
-    <section className="scroll-row group/row">
+    <section
+      className={`scroll-row group/row${className ? ` ${className}` : ""}`}
+    >
       <h2 className="row-heading">{title}</h2>
 
       <div className="relative">
