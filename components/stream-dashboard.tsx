@@ -12,7 +12,6 @@ import type {
   MovieSummary,
 } from "@/lib/tmdb";
 import { MovieCard, MovieRow } from "@/components/movie-card";
-import { NewYearCountdown } from "@/components/winter/new-year-countdown";
 import { useSmoothScroll } from "@/components/smooth-scroll";
 import { backdropUrl, posterUrl } from "@/lib/media-urls";
 import {
@@ -2185,9 +2184,6 @@ export default function StreamDashboard({
       {!isPlayerOpen && (
         <>
           <div className="relative z-30 -mt-10 space-y-2 pb-20 md:-mt-16">
-            {/* Winter update — live countdown to the New Year (home only) */}
-            {activeSection === "home" && <NewYearCountdown />}
-
             {/* Continue Watching Section (Only in Home) */}
             {activeSection === "home" && watchHistory.length > 0 && (
               <div className="scroll-row">
