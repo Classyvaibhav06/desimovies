@@ -533,36 +533,91 @@ html.lenis {
 }
 
 /* ------------------------------------------------------------------
-   Winter update — snowfall, holiday rail, countdown
+   Winter update — snowfall, holiday rail
    ------------------------------------------------------------------ */
-@keyframes winter-fall {
-  0% {
-    transform: translate3d(0, -12vh, 0) rotate(0deg);
-  }
-  100% {
-    transform: translate3d(var(--drift, 0px), 112vh, 0) rotate(360deg);
-  }
-}
 
+/* Fixed overlay: above page content (rows are z-30), below the player
+   (z-40), search (z-60) and nav (z-100). Contained so the flakes can
+   never influence layout outside the layer. */
 .snowfall {
-  /* Inert for both pointer and assistive tech; purely visual. */
-  pointer-events: none;
+  position: fixed;
+  inset: 0;
+  z-index: 35;
+  overflow: hidden;
+  pointer-events: none; /* inert for pointer and assistive tech alike */
+  contain: strict;
 }
 
+/* Cold vignette: brightest across the top, faint lift in the corners. */
+.snowfall__frost {
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(
+      120% 45% at 50% 0,
+      rgba(150, 205, 255, 0.1),
+      transparent 70%
+    ),
+    radial-gradient(
+      60% 40% at 0 100%,
+      rgba(150, 205, 255, 0.05),
+      transparent 70%
+    ),
+    radial-gradient(
+      60% 40% at 100% 100%,
+      rgba(150, 205, 255, 0.05),
+      transparent 70%
+    );
+}
+
+.snowfall__layer {
+  position: absolute;
+  inset: 0;
+}
+
+.snowfall__layer--front {
+  z-index: 1;
+}
+
+/* One flake: falls straight down with a wind drift, fading as it lands. */
 .snowflake {
   position: absolute;
-  top: -10vh;
-  border-radius: 50%;
-  background: radial-gradient(
-    circle at 32% 32%,
-    #ffffff 0%,
-    rgba(255, 255, 255, 0.75) 45%,
-    rgba(255, 255, 255, 0) 72%
-  );
-  animation-name: winter-fall;
-  animation-timing-function: linear;
-  animation-iteration-count: infinite;
-  will-change: transform;
+  top: -40px;
+  width: var(--size);
+  height: var(--size);
+  opacity: var(--o);
+  animation: winter-fall var(--fall) linear var(--delay) infinite;
+  will-change: transform, opacity;
+}
+
+/* The crystal itself sways side to side and spins while it falls. */
+.snowflake::before {
+  content: "";
+  display: block;
+  width: 100%;
+  height: 100%;
+  background: var(--crystal) center / contain no-repeat;
+  animation: winter-drift var(--drift) ease-in-out var(--delay) infinite
+    alternate;
+}
+
+@keyframes winter-fall {
+  55% {
+    opacity: var(--o);
+  }
+  to {
+    opacity: 0.12;
+    transform: translate3d(var(--wind), calc(100vh + 40px), 0);
+  }
+}
+
+@keyframes winter-drift {
+  0% {
+    transform: translate3d(-9px, 0, 0);
+  }
+  to {
+    transform: translate3d(9px, 0, 0) rotate(var(--turn));
+  }
 }
 
 /* Holiday rail — icy heading with a snowflake marker. */
@@ -579,34 +634,8 @@ html.lenis {
   gap: 10px;
 }
 
-/* Countdown card — subtle icy glow along the top edge. */
-.winter-countdown {
-  position: relative;
-  overflow: hidden;
-}
-
-.winter-countdown::before {
-  content: "";
-  position: absolute;
-  inset: 0 0 auto 0;
-  height: 1px;
-  background: linear-gradient(
-    90deg,
-    transparent,
-    rgba(125, 211, 252, 0.85),
-    rgba(255, 255, 255, 0.55),
-    rgba(125, 211, 252, 0.85),
-    transparent
-  );
-}
-
-.winter-countdown__unit {
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06);
-}
-
 @media (prefers-reduced-motion: reduce) {
   .snowflake {
-    animation: none;
     display: none;
   }
 }
