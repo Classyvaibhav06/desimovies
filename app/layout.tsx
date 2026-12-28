@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { Bebas_Neue, Inter } from "next/font/google";
 import Script from "next/script";
 import { SmoothScrollProvider } from "@/components/smooth-scroll";
@@ -29,6 +29,10 @@ export const metadata: Metadata = {
       "SC_DP1xALR_PKwHtpUHJ3IemdSvaF1ky0OmVyRMa_5w",
     ],
   },
+};
+
+export const viewport: Viewport = {
+  themeColor: "#0a121c",
 };
 
 export default function RootLayout({

@@ -107,16 +107,16 @@ export default function HelpPage() {
         </Link>
         <Link
           href="/"
-          className="rounded-full border border-white/[0.08] bg-[#0f0f0f]/80 px-4 py-2 text-[13px] font-medium text-[#b3b3b3] backdrop-blur-xl transition-colors hover:border-white/25 hover:text-white"
+          className="rounded-full border border-white/[0.08] bg-ink-950/80 px-4 py-2 text-[13px] font-medium text-ink-300 backdrop-blur-xl transition-colors hover:border-white/25 hover:text-white"
         >
           Back to browse
         </Link>
       </header>
 
-      <h1 className="text-[34px] font-bold leading-[1.08] tracking-[-0.03em] text-[#f2f2f2] md:text-[46px]">
+      <h1 className="text-[34px] font-bold leading-[1.08] tracking-[-0.03em] text-ink-100 md:text-[46px]">
         Help
       </h1>
-      <p className="mt-3 text-[16px] leading-6 text-[#8c8c8c]">
+      <p className="mt-3 text-[16px] leading-6 text-ink-300">
         Most questions are already answered below.
       </p>
 
@@ -129,12 +129,12 @@ export default function HelpPage() {
             {group.items.map((item) => (
               <div
                 key={item.q}
-                className="rounded-xl border border-white/[0.06] bg-[#181818] p-4 transition-colors hover:border-white/[0.16]"
+                className="rounded-xl border border-white/[0.06] bg-ink-900 p-4 transition-colors hover:border-white/[0.16]"
               >
-                <h3 className="text-[15px] font-semibold text-[#f2f2f2]">
+                <h3 className="text-[15px] font-semibold text-ink-100">
                   {item.q}
                 </h3>
-                <p className="mt-2 text-[14px] leading-6 text-[#8c8c8c]">
+                <p className="mt-2 text-[14px] leading-6 text-ink-300">
                   {item.a}
                 </p>
               </div>
@@ -148,7 +148,7 @@ export default function HelpPage() {
           <Link
             key={item.href}
             href={item.href}
-            className="rounded-full border border-white/[0.08] bg-[#181818] px-4 py-2 text-[13px] font-medium text-[#b3b3b3] transition-colors hover:border-white/25 hover:text-white"
+            className="rounded-full border border-white/[0.08] bg-ink-900 px-4 py-2 text-[13px] font-medium text-ink-300 transition-colors hover:border-white/25 hover:text-white"
           >
             {item.label}
           </Link>

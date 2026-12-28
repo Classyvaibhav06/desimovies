@@ -37,18 +37,18 @@ export default async function LegalPage({
         </Link>
         <Link
           href="/"
-          className="rounded-full border border-white/[0.08] bg-[#0f0f0f]/80 px-4 py-2 text-[13px] font-medium text-[#b3b3b3] backdrop-blur-xl transition-colors hover:border-white/25 hover:text-white"
+          className="rounded-full border border-white/[0.08] bg-ink-950/80 px-4 py-2 text-[13px] font-medium text-ink-300 backdrop-blur-xl transition-colors hover:border-white/25 hover:text-white"
         >
           Back to browse
         </Link>
       </header>
 
-      <h1 className="text-[34px] font-bold leading-[1.08] tracking-[-0.03em] text-[#f2f2f2] md:text-[46px]">
+      <h1 className="text-[34px] font-bold leading-[1.08] tracking-[-0.03em] text-ink-100 md:text-[46px]">
         {doc.title}
       </h1>
-      <p className="mt-3 text-[13px] text-[#6f6f6f]">Last updated: {doc.updated}</p>
+      <p className="mt-3 text-[13px] text-ink-400">Last updated: {doc.updated}</p>
 
-      <p className="mt-8 text-[16px] leading-6 text-[#8c8c8c]">{doc.intro}</p>
+      <p className="mt-8 text-[16px] leading-6 text-ink-300">{doc.intro}</p>
 
       {doc.sections.map((section) => (
         <section key={section.title}>
@@ -58,7 +58,7 @@ export default async function LegalPage({
           {section.paragraphs.map((paragraph) => (
             <p
               key={paragraph.slice(0, 40)}
-              className="mb-3 text-[16px] leading-6 text-[#8c8c8c]"
+              className="mb-3 text-[16px] leading-6 text-ink-300"
             >
               {paragraph}
             </p>
@@ -72,7 +72,7 @@ export default async function LegalPage({
           <Link
             key={item.href}
             href={item.href}
-            className="rounded-full border border-white/[0.08] bg-[#181818] px-4 py-2 text-[13px] font-medium text-[#b3b3b3] transition-colors hover:border-white/25 hover:text-white"
+            className="rounded-full border border-white/[0.08] bg-ink-900 px-4 py-2 text-[13px] font-medium text-ink-300 transition-colors hover:border-white/25 hover:text-white"
           >
             {item.label}
           </Link>

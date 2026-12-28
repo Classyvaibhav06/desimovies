@@ -50,8 +50,8 @@ export function MovieCard<T extends RailItem>({
             unoptimized={isLocalAsset}
           />
         ) : (
-          <div className="absolute inset-0 flex items-center justify-center bg-[#181818] p-3 text-center">
-            <p className="text-[11px] font-semibold uppercase leading-tight text-[#6f6f6f]">
+          <div className="absolute inset-0 flex items-center justify-center bg-ink-900 p-3 text-center">
+            <p className="text-[11px] font-semibold uppercase leading-tight text-ink-400">
               {movie.title}
             </p>
           </div>
@@ -100,7 +100,7 @@ export function MovieCard<T extends RailItem>({
             <span className="movie-card__score">
               <svg
                 viewBox="0 0 24 24"
-                className="h-3 w-3 fill-[#e50914] text-[#e50914]"
+                className="h-3 w-3 fill-frost text-frost"
                 aria-hidden="true"
               >
                 <path d="M12 2l2.9 6.26L21.5 9.3l-4.8 4.4 1.3 6.5L12 16.9 6 20.2l1.3-6.5L2.5 9.3l6.6-1.04L12 2z" />
@@ -181,11 +181,11 @@ export function MovieRow<T extends RailItem>({
       <div className="relative">
         <div ref={trackRef} className="scroll-row__track">
           {movies.length === 0 ? (
-            <div className="w-full rounded-xl border border-white/[0.06] bg-[#181818] px-6 py-10 text-center">
-              <p className="text-sm font-semibold text-[#f2f2f2]">
+            <div className="w-full rounded-xl border border-white/[0.06] bg-ink-900 px-6 py-10 text-center">
+              <p className="text-sm font-semibold text-ink-100">
                 No titles here yet
               </p>
-              <p className="mt-1 text-xs text-[#6f6f6f]">
+              <p className="mt-1 text-xs text-ink-400">
                 We couldn&apos;t find anything in this category. Try another
                 section.
               </p>

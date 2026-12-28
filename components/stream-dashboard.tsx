@@ -1465,11 +1465,11 @@ export default function StreamDashboard({
   }
 
   return (
-    <div className="relative min-h-screen overflow-x-clip bg-[#0f0f0f]">
+    <div className="relative min-h-screen overflow-x-clip">
       {showIntroPopup && (
         <div className="pointer-events-none fixed bottom-4 left-4 z-[200] sm:bottom-6 sm:left-6">
-          <div className="rounded-xl border border-white/10 bg-black/60 px-4 py-2.5 text-left shadow-2xl backdrop-blur-xl">
-            <p className="text-xs font-bold uppercase tracking-[0.2em] text-[#E50914] sm:text-sm">
+          <div className="rounded-xl border border-white/10 bg-ink-950/60 px-4 py-2.5 text-left shadow-2xl backdrop-blur-xl">
+            <p className="text-xs font-bold uppercase tracking-[0.2em] text-brand sm:text-sm">
               desi media
             </p>
             <p className="mt-1 text-[9px] uppercase tracking-[0.26em] text-white/60 sm:text-[10px]">
@@ -1482,7 +1482,7 @@ export default function StreamDashboard({
       {/* Navbar — fully transparent, stays transparent while scrolling */}
       <nav className="fixed inset-x-0 top-0 z-[100]">
         <div className="flex w-full items-center justify-between gap-3 px-4 pt-4 sm:px-6 md:px-10 lg:px-14">
-          {/* Logo + winter badge */}
+          {/* Logo */}
           <div className="flex items-center gap-3">
             <button
               onClick={() => goToSection("home")}
@@ -1498,16 +1498,11 @@ export default function StreamDashboard({
                 className="h-9 w-auto sm:h-10 lg:h-12"
               />
             </button>
-
-            <span className="hidden items-center gap-1.5 rounded-full border border-sky-300/30 bg-sky-400/10 px-3 py-1.5 text-[10px] font-bold uppercase tracking-[0.16em] text-sky-100 shadow-[0_10px_30px_rgba(0,0,0,0.45)] backdrop-blur-xl sm:inline-flex">
-              <Snowflake className="h-3 w-3" aria-hidden="true" />
-              Winter
-            </span>
           </div>
 
           <div className="flex items-center gap-2 sm:gap-3">
             {/* Desktop pill nav */}
-            <div className="hidden items-center gap-0.5 rounded-full border border-white/[0.08] bg-[#0f0f0f]/85 p-1.5 shadow-[0_18px_55px_rgba(0,0,0,0.75)] backdrop-blur-2xl md:flex">
+            <div className="hidden items-center gap-0.5 rounded-full border border-frost/20 bg-ink-900/75 p-1.5 shadow-[0_18px_55px_rgba(2,8,18,0.6)] backdrop-blur-2xl md:flex">
               {PRIMARY_NAV.map((item) => {
                 const Icon = item.icon;
                 const isActive = activeSection === item.key;
@@ -1515,10 +1510,10 @@ export default function StreamDashboard({
                   <button
                     key={item.key}
                     onClick={() => goToSection(item.key)}
-                    className={`snow-cap flex items-center gap-2 rounded-full px-4 py-2 text-[13px] font-medium transition-all duration-300 ${
+                    className={`flex items-center gap-2 rounded-full px-4 py-2 text-[13px] font-medium transition-all duration-300 ${
                       isActive
-                        ? "bg-white/[0.09] text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.09)]"
-                        : "text-[#b3b3b3] hover:bg-white/5 hover:text-white"
+                        ? "bg-frost/20 text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.14)]"
+                        : "text-ink-300 hover:bg-white/5 hover:text-white"
                     }`}
                   >
                     <Icon className="h-[15px] w-[15px]" strokeWidth={2} />
@@ -1532,17 +1527,17 @@ export default function StreamDashboard({
                 <button
                   onClick={() => setIsMoreOpen((prev) => !prev)}
                   aria-label="More sections"
-                  className={`snow-cap flex h-9 w-9 items-center justify-center rounded-full transition-colors ${
+                  className={`flex h-9 w-9 items-center justify-center rounded-full transition-colors ${
                     isMoreOpen || MORE_NAV.some((item) => item.key === activeSection)
-                      ? "bg-white/[0.09] text-white"
-                      : "text-[#b3b3b3] hover:bg-white/5 hover:text-white"
+                      ? "bg-frost/20 text-white"
+                      : "text-ink-300 hover:bg-white/5 hover:text-white"
                   }`}
                 >
                   <MoreHorizontal className="h-4 w-4" />
                 </button>
                 {isMoreOpen && (
                   <>
-                    <div className="absolute right-0 top-[calc(100%+14px)] w-56 overflow-hidden rounded-2xl border border-white/10 bg-[#0f0f0f]/97 p-1.5 shadow-[0_25px_70px_rgba(0,0,0,0.85)] backdrop-blur-2xl">
+                    <div className="absolute right-0 top-[calc(100%+14px)] w-56 overflow-hidden rounded-2xl border border-white/10 bg-ink-950/95 p-1.5 shadow-[0_25px_70px_rgba(0,0,0,0.85)] backdrop-blur-2xl">
                       {MORE_NAV.map((item) => (
                         <button
                           key={item.key}
@@ -1550,7 +1545,7 @@ export default function StreamDashboard({
                           className={`flex w-full items-center justify-between rounded-xl px-3 py-2 text-left text-[13px] font-medium transition-colors ${
                             activeSection === item.key
                               ? "bg-white/[0.08] text-white"
-                              : "text-[#b3b3b3] hover:bg-white/5 hover:text-white"
+                              : "text-ink-300 hover:bg-white/5 hover:text-white"
                           }`}
                         >
                           <span className="flex items-center gap-2">
@@ -1562,7 +1557,7 @@ export default function StreamDashboard({
                             )}
                           </span>
                           {item.key === "my-list" && myList.length > 0 && (
-                            <span className="rounded-full bg-red-600 px-1.5 py-0.5 text-[9px] font-bold text-white">
+                            <span className="rounded-full bg-frost px-1.5 py-0.5 text-[9px] font-bold text-ink-950">
                               {myList.length}
                             </span>
                           )}
@@ -1583,12 +1578,12 @@ export default function StreamDashboard({
               >
                 {isSearchOpen && (
                   <>
-                    <SearchIcon className="h-4 w-4 shrink-0 text-[#b3b3b3]" />
+                    <SearchIcon className="h-4 w-4 shrink-0 text-ink-300" />
                     <input
                       autoFocus
                       type="text"
                       placeholder="Search titles, genres..."
-                      className="w-40 bg-transparent px-2 py-2 text-[13px] text-white placeholder:text-[#6f6f6f] focus:outline-none lg:w-52"
+                      className="w-40 bg-transparent px-2 py-2 text-[13px] text-white placeholder:text-ink-400 focus:outline-none lg:w-52"
                       value={searchQuery}
                       onChange={(e) => handleSearch(e.target.value)}
                     />
@@ -1600,7 +1595,7 @@ export default function StreamDashboard({
                     if (isSearchOpen) setSearchQuery("");
                   }}
                   aria-label="Search"
-                  className="snow-cap flex h-9 w-9 items-center justify-center rounded-full text-[#f2f2f2] transition-colors hover:bg-white/5 hover:text-white"
+                  className="flex h-9 w-9 items-center justify-center rounded-full text-ink-100 transition-colors hover:bg-white/5 hover:text-white"
                 >
                   {isSearchOpen ? (
                     <X className="h-4 w-4" />
@@ -1613,7 +1608,7 @@ export default function StreamDashboard({
               {/* Account */}
               <button
                 aria-label="Account"
-                className="snow-cap flex h-9 w-9 items-center justify-center rounded-full text-[#f2f2f2] transition-colors hover:bg-white/5 hover:text-white"
+                className="flex h-9 w-9 items-center justify-center rounded-full text-ink-100 transition-colors hover:bg-white/5 hover:text-white"
               >
                 <User className="h-[18px] w-[18px]" />
               </button>
@@ -1627,7 +1622,7 @@ export default function StreamDashboard({
                   if (isSearchOpen) setSearchQuery("");
                 }}
                 aria-label="Search"
-                className="flex h-10 w-10 items-center justify-center rounded-full border border-white/10 bg-black/50 text-zinc-200 backdrop-blur-xl"
+                className="flex h-10 w-10 items-center justify-center rounded-full border border-white/10 bg-ink-950/50 text-ink-100 backdrop-blur-xl"
               >
                 {isSearchOpen ? (
                   <X className="h-[18px] w-[18px]" />
@@ -1638,7 +1633,7 @@ export default function StreamDashboard({
               <button
                 onClick={() => setIsMobileMenuOpen(true)}
                 aria-label="Open menu"
-                className="flex h-10 w-10 items-center justify-center rounded-full border border-white/10 bg-black/50 text-zinc-200 backdrop-blur-xl"
+                className="flex h-10 w-10 items-center justify-center rounded-full border border-white/10 bg-ink-950/50 text-ink-100 backdrop-blur-xl"
               >
                 <Menu className="h-[18px] w-[18px]" />
               </button>
@@ -1653,7 +1648,7 @@ export default function StreamDashboard({
               autoFocus
               type="text"
               placeholder="Search titles, genres..."
-              className="w-full rounded-full border border-white/10 bg-black/60 px-4 py-2.5 text-sm text-white placeholder:text-[#6f6f6f] backdrop-blur-xl focus:outline-none focus:ring-1 focus:ring-white/20"
+              className="w-full rounded-full border border-white/10 bg-ink-950/60 px-4 py-2.5 text-sm text-white placeholder:text-ink-400 backdrop-blur-xl focus:outline-none focus:ring-1 focus:ring-white/20"
               value={searchQuery}
               onChange={(e) => handleSearch(e.target.value)}
             />
@@ -1665,18 +1660,18 @@ export default function StreamDashboard({
       {isMobileMenuOpen && (
         <div className="fixed inset-0 z-[110] md:hidden">
           <div
-            className="absolute inset-0 bg-black/70 backdrop-blur-sm"
+            className="absolute inset-0 bg-ink-950/70 backdrop-blur-sm"
             onClick={() => setIsMobileMenuOpen(false)}
           />
-          <div className="absolute right-3 top-3 w-[min(20rem,calc(100vw-1.5rem))] overflow-hidden rounded-3xl border border-white/10 bg-[#0f0f0f]/97 p-2 shadow-[0_30px_80px_rgba(0,0,0,0.9)] backdrop-blur-2xl">
+          <div className="absolute right-3 top-3 w-[min(20rem,calc(100vw-1.5rem))] overflow-hidden rounded-3xl border border-white/10 bg-ink-950/95 p-2 shadow-[0_30px_80px_rgba(0,0,0,0.9)] backdrop-blur-2xl">
             <div className="flex items-center justify-between px-3 py-2">
-              <span className="text-[11px] font-semibold uppercase tracking-[0.22em] text-[#6f6f6f]">
+              <span className="text-[11px] font-semibold uppercase tracking-[0.22em] text-ink-400">
                 Browse
               </span>
               <button
                 onClick={() => setIsMobileMenuOpen(false)}
                 aria-label="Close menu"
-                className="flex h-8 w-8 items-center justify-center rounded-full text-[#b3b3b3] hover:bg-white/5 hover:text-white"
+                className="flex h-8 w-8 items-center justify-center rounded-full text-ink-300 hover:bg-white/5 hover:text-white"
               >
                 <X className="h-4 w-4" />
               </button>
@@ -1691,8 +1686,8 @@ export default function StreamDashboard({
                     onClick={() => goToSection(item.key)}
                     className={`flex w-full items-center gap-3 rounded-2xl px-3 py-2.5 text-left text-sm font-medium transition-colors ${
                       isActive
-                        ? "bg-white/[0.09] text-white"
-                        : "text-[#b3b3b3] hover:bg-white/5 hover:text-white"
+                        ? "bg-frost/20 text-white"
+                        : "text-ink-300 hover:bg-white/5 hover:text-white"
                     }`}
                   >
                     {Icon ? (
@@ -1707,7 +1702,7 @@ export default function StreamDashboard({
                       </span>
                     )}
                     {item.key === "my-list" && myList.length > 0 && (
-                      <span className="rounded-full bg-red-600 px-1.5 py-0.5 text-[9px] font-bold text-white">
+                      <span className="rounded-full bg-frost px-1.5 py-0.5 text-[9px] font-bold text-ink-950">
                         {myList.length}
                       </span>
                     )}
@@ -1716,7 +1711,7 @@ export default function StreamDashboard({
               })}
             </div>
             <div className="mt-2 border-t border-white/10 px-3 py-3">
-              <p className="font-[var(--font-heading)] text-lg leading-none text-[#E50914]">
+              <p className="font-[var(--font-heading)] text-lg leading-none text-brand">
                 DESI MOVIES
               </p>
               <p className="mt-1 text-[9px] uppercase tracking-[0.3em] text-white/40">
@@ -1731,7 +1726,7 @@ export default function StreamDashboard({
       {activeSection === "categories" && categoryNavItems.length > 0 && (
         <div className="fixed left-0 right-0 top-[76px] z-[90] px-4 md:px-10 lg:px-14">
           <div className="no-scrollbar overflow-x-auto pb-1">
-            <div className="flex min-w-max items-center gap-2 rounded-full border border-white/[0.06] bg-[#0f0f0f]/80 p-1.5 backdrop-blur-xl">
+            <div className="flex min-w-max items-center gap-2 rounded-full border border-white/[0.06] bg-ink-950/80 p-1.5 backdrop-blur-xl">
               {categoryNavItems.map((item) => {
                 const isActive = selectedCategoryKey === item.key;
                 return (
@@ -1740,8 +1735,8 @@ export default function StreamDashboard({
                     onClick={() => setSelectedCategoryKey(item.key)}
                     className={`rounded-full px-3.5 py-1.5 text-[11px] font-semibold uppercase tracking-wide transition-colors duration-300 ${
                       isActive
-                        ? "bg-[#e50914] text-white"
-                        : "text-[#b3b3b3] hover:bg-white/[0.06] hover:text-white"
+                        ? "bg-frost text-ink-950"
+                        : "text-ink-300 hover:bg-white/[0.06] hover:text-white"
                     }`}
                   >
                     {item.label}
@@ -1765,7 +1760,7 @@ export default function StreamDashboard({
                   value={selectedGenre || ""}
                   onChange={(e) => setSelectedGenre(e.target.value || null)}
                   aria-label="Filter by genre"
-                  className="appearance-none rounded-full border border-white/10 bg-black/55 py-1.5 pl-3.5 pr-8 text-[11px] font-semibold uppercase tracking-wider text-white/85 backdrop-blur-xl transition-colors hover:border-white/30 focus:border-white/40 focus:outline-none"
+                  className="appearance-none rounded-full border border-white/10 bg-ink-950/55 py-1.5 pl-3.5 pr-8 text-[11px] font-semibold uppercase tracking-wider text-white/85 backdrop-blur-xl transition-colors hover:border-white/30 focus:border-white/40 focus:outline-none"
                 >
                   <option value="">All genres</option>
                   {GENRES.map((g) => (
@@ -1783,7 +1778,7 @@ export default function StreamDashboard({
         {isPlayerOpen ? (
           <div
             data-lenis-prevent
-            className="fixed inset-0 z-40 flex h-screen w-screen flex-col bg-[#0f0f0f] pt-16 md:pt-20"
+            className="fixed inset-0 z-40 flex h-screen w-screen flex-col bg-ink-950 pt-16 md:pt-20"
           >
             <div className="relative flex-grow overflow-auto" style={{ WebkitOverflowScrolling: "touch" }}>
               <iframe
@@ -1802,7 +1797,7 @@ export default function StreamDashboard({
               {/* Back: return to the previous step/page */}
               <button
                 onClick={handlePlayerBack}
-                className="absolute left-3 top-3 z-50 rounded-full bg-black/60 p-2 text-white transition-all hover:scale-110 hover:bg-black/80 md:left-8 md:top-8"
+                className="absolute left-3 top-3 z-50 rounded-full bg-ink-950/60 p-2 text-white transition-all hover:scale-110 hover:bg-ink-950/80 md:left-8 md:top-8"
                 title="Go back"
               >
                 <ArrowLeft className="h-6 w-6" />
@@ -1812,7 +1807,7 @@ export default function StreamDashboard({
               {!isPlayerChromeHidden ? (
                 <button
                   onClick={() => setIsPlayerChromeHidden(true)}
-                  className="absolute right-3 top-3 z-50 rounded-full bg-black/60 p-2 text-white transition-all hover:scale-110 hover:bg-black/80 md:right-8 md:top-8"
+                  className="absolute right-3 top-3 z-50 rounded-full bg-ink-950/60 p-2 text-white transition-all hover:scale-110 hover:bg-ink-950/80 md:right-8 md:top-8"
                   title="Hide player controls"
                 >
                   <X className="h-6 w-6" />
@@ -1820,7 +1815,7 @@ export default function StreamDashboard({
               ) : (
                 <button
                   onClick={() => setIsPlayerChromeHidden(false)}
-                  className="absolute right-3 top-3 z-50 rounded-full bg-black/60 p-2 text-white transition-all hover:scale-110 hover:bg-black/80 md:right-8 md:top-8"
+                  className="absolute right-3 top-3 z-50 rounded-full bg-ink-950/60 p-2 text-white transition-all hover:scale-110 hover:bg-ink-950/80 md:right-8 md:top-8"
                   title="Show player controls"
                 >
                   <SlidersHorizontal className="h-6 w-6" />
@@ -1829,18 +1824,18 @@ export default function StreamDashboard({
             </div>
 
             <div
-              className={`${isPlayerChromeHidden ? "hidden" : "flex"} flex-wrap items-center gap-4 border-t border-white/10 bg-[#141414] px-4 py-4 md:px-12`}
+              className={`${isPlayerChromeHidden ? "hidden" : "flex"} flex-wrap items-center gap-4 border-t border-white/10 bg-ink-900 px-4 py-4 md:px-12`}
             >
               {selectedSportsChannel && (
                 <div className="flex flex-wrap items-end gap-3">
                   <div className="flex flex-col gap-1">
-                    <label className="text-[10px] font-semibold uppercase tracking-[0.12em] text-[#6f6f6f]">
+                    <label className="text-[10px] font-semibold uppercase tracking-[0.12em] text-ink-400">
                       Stream Server
                     </label>
                     <select
                       value={selectedSportsSource}
                       onChange={(e) => setSelectedSportsSource(e.target.value)}
-                      className="cursor-pointer rounded-lg border border-white/10 bg-[#212121] px-3 py-1.5 text-sm text-[#f2f2f2] outline-none transition-colors focus:border-white/40"
+                      className="cursor-pointer rounded-lg border border-white/10 bg-ink-850 px-3 py-1.5 text-sm text-ink-100 outline-none transition-colors focus:border-white/40"
                     >
                       <option value="watch">Server 1 (watch - Mobile OK)</option>
                       <option value="cast">Server 2 (cast - Mobile OK)</option>
@@ -1852,7 +1847,7 @@ export default function StreamDashboard({
                   </div>
                   <button
                     onClick={enterFullscreen}
-                    className="inline-flex h-[38px] items-center gap-1.5 rounded-lg border border-white/10 bg-[#212121] px-4 text-xs font-semibold text-white transition-colors hover:bg-white/10"
+                    className="inline-flex h-[38px] items-center gap-1.5 rounded-lg border border-white/10 bg-ink-850 px-4 text-xs font-semibold text-white transition-colors hover:bg-white/10"
                   >
                     Fullscreen ⛶
                   </button>
@@ -1860,7 +1855,7 @@ export default function StreamDashboard({
                     href={embedUrl}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="inline-flex h-[38px] items-center gap-1.5 rounded-lg bg-[#e50914] px-4 text-xs font-semibold text-white transition-colors hover:bg-[#ff4651]"
+                    className="inline-flex h-[38px] items-center gap-1.5 rounded-lg bg-frost px-4 text-xs font-semibold text-ink-950 transition-colors hover:bg-frost-hi"
                   >
                     Open in New Tab ↗
                   </a>
@@ -1869,7 +1864,7 @@ export default function StreamDashboard({
 
               {!selectedSportsChannel && (
                 <div className="flex flex-col gap-1">
-                  <label className="text-[10px] font-semibold uppercase tracking-[0.12em] text-[#6f6f6f]">
+                  <label className="text-[10px] font-semibold uppercase tracking-[0.12em] text-ink-400">
                     Source
                   </label>
                   <select
@@ -1880,7 +1875,7 @@ export default function StreamDashboard({
                       if (value === "vidy_anime") setAnimeSourceMode("anilist");
                       else if (value === "vidy") setAnimeSourceMode("tmdb");
                     }}
-                    className="cursor-pointer rounded-lg border border-white/10 bg-[#212121] px-3 py-1.5 text-sm text-[#f2f2f2] outline-none transition-colors focus:border-white/40"
+                    className="cursor-pointer rounded-lg border border-white/10 bg-ink-850 px-3 py-1.5 text-sm text-ink-100 outline-none transition-colors focus:border-white/40"
                   >
                     {EMBED_SOURCES.map((s) => (
                       <option key={s.id} value={s.id}>
@@ -1899,7 +1894,7 @@ export default function StreamDashboard({
                 !(selectedAnilistId && animeSourceMode === "anilist") && (
                 <>
                   <div className="flex flex-col gap-1">
-                    <label className="text-[10px] font-semibold uppercase tracking-[0.12em] text-[#6f6f6f]">
+                    <label className="text-[10px] font-semibold uppercase tracking-[0.12em] text-ink-400">
                       Season
                     </label>
                     <select
@@ -1908,7 +1903,7 @@ export default function StreamDashboard({
                         setSeason(Number(e.target.value));
                         setEpisode(1);
                       }}
-                      className="cursor-pointer rounded-lg border border-white/10 bg-[#212121] px-3 py-1.5 text-sm text-[#f2f2f2] outline-none transition-colors focus:border-white/40"
+                      className="cursor-pointer rounded-lg border border-white/10 bg-ink-850 px-3 py-1.5 text-sm text-ink-100 outline-none transition-colors focus:border-white/40"
                     >
                       {Array.from(
                         { length: selectedMovieDetails?.numberOfSeasons || 1 },
@@ -1921,14 +1916,14 @@ export default function StreamDashboard({
                     </select>
                   </div>
                   <div className="flex flex-col gap-1">
-                    <label className="text-[10px] font-semibold uppercase tracking-[0.12em] text-[#6f6f6f]">
+                    <label className="text-[10px] font-semibold uppercase tracking-[0.12em] text-ink-400">
                       Episode
                     </label>
                     <div className="flex items-center gap-2">
                       <select
                         value={episode}
                         onChange={(e) => setEpisode(Number(e.target.value))}
-                        className="w-20 rounded-lg border border-white/10 bg-[#212121] px-2 py-1.5 text-sm text-[#f2f2f2] outline-none transition-colors focus:border-white/40 sm:w-24 sm:px-3"
+                        className="w-20 rounded-lg border border-white/10 bg-ink-850 px-2 py-1.5 text-sm text-ink-100 outline-none transition-colors focus:border-white/40 sm:w-24 sm:px-3"
                       >
                         {Array.from(
                           { length: episodeCount },
@@ -1942,7 +1937,7 @@ export default function StreamDashboard({
                       <div className="flex gap-1">
                         <button
                           onClick={() => setEpisode(Math.max(1, episode - 1))}
-                          className="bg-zinc-800 p-1.5 rounded hover:bg-zinc-700 disabled:opacity-30"
+                          className="bg-ink-800 p-1.5 rounded hover:bg-ink-700 disabled:opacity-30"
                           disabled={episode <= 1}
                         >
                           <ChevronLeft className="h-4 w-4" />
@@ -1951,7 +1946,7 @@ export default function StreamDashboard({
                           onClick={() => {
                             if (episode < episodeCount) setEpisode(episode + 1);
                           }}
-                          className="bg-zinc-800 p-1.5 rounded hover:bg-zinc-700 disabled:opacity-30"
+                          className="bg-ink-800 p-1.5 rounded hover:bg-ink-700 disabled:opacity-30"
                           disabled={episode >= episodeCount}
                         >
                           <ChevronRight className="h-4 w-4" />
@@ -1964,7 +1959,7 @@ export default function StreamDashboard({
 
               {!selectedSportsChannel && (
                 <div className="flex flex-col gap-1">
-                  <label className="text-[10px] font-semibold uppercase tracking-[0.12em] text-[#6f6f6f]">
+                  <label className="text-[10px] font-semibold uppercase tracking-[0.12em] text-ink-400">
                     Ad Guard
                   </label>
                   <button
@@ -1979,10 +1974,10 @@ export default function StreamDashboard({
                     }
                     className={`inline-flex h-[38px] cursor-pointer items-center gap-1.5 rounded-lg border px-4 text-xs font-semibold transition-colors ${
                       !currentSourceSupportsAdGuard
-                        ? "cursor-not-allowed border-white/5 bg-[#1a1a1a] text-[#5f5f5f]"
+                        ? "cursor-not-allowed border-white/5 bg-ink-900 text-ink-400"
                         : isAdGuardOn
                           ? "border-emerald-500/40 bg-emerald-500/10 text-emerald-400 hover:bg-emerald-500/20"
-                          : "border-white/10 bg-[#212121] text-[#9a9a9a] hover:bg-white/10"
+                          : "border-white/10 bg-ink-850 text-ink-300 hover:bg-white/10"
                     }`}
                   >
                     {isAdGuardOn && currentSourceSupportsAdGuard ? (
@@ -2004,7 +1999,7 @@ export default function StreamDashboard({
                   Playing: {selectedSportsChannel ? selectedSportsChannel.title : selectedMovieDetails?.title}
                 </p>
                 {selectedMediaType === "tv" && !selectedSportsChannel && (
-                  <p className="text-xs text-gray-400">
+                  <p className="text-xs text-ink-300">
                     S{season} E{episode}
                   </p>
                 )}
@@ -2014,7 +2009,7 @@ export default function StreamDashboard({
         ) : (
           (activeSection === "sports" ? sportsHero : heroMovie) && (
             <>
-              <div key={activeSection === "sports" ? "sports" : heroMovie.id} className="absolute inset-0 z-0">
+              <div key={activeSection === "sports" ? "sports" : heroMovie.id} className="hero-art absolute inset-0 z-0">
                 <Image
                   src={
                     activeSection === "sports"
@@ -2033,11 +2028,12 @@ export default function StreamDashboard({
                   ).startsWith("/")}
                 />
                 {/* cinematic overlays */}
-                <div className="absolute inset-0 z-10 bg-[linear-gradient(90deg,rgba(15,15,15,0.95)_0%,rgba(15,15,15,0.72)_34%,rgba(15,15,15,0.18)_64%,rgba(15,15,15,0)_100%)]" />
-                <div className="absolute inset-0 z-10 bg-[linear-gradient(180deg,rgba(15,15,15,0.72)_0%,rgba(15,15,15,0)_24%,rgba(15,15,15,0)_66%,rgba(15,15,15,0.55)_88%,rgba(15,15,15,0.9)_100%)]" />
+                <div className="absolute inset-0 z-10 bg-[linear-gradient(90deg,rgba(5,9,15,0.95)_0%,rgba(5,9,15,0.72)_34%,rgba(5,9,15,0.18)_64%,rgba(5,9,15,0)_100%)]" />
+                <div className="absolute inset-0 z-10 bg-[linear-gradient(180deg,rgba(5,9,15,0.72)_0%,rgba(5,9,15,0)_24%,rgba(5,9,15,0)_60%,rgba(5,9,15,0.4)_100%)]" />
               </div>
 
-              <div className="hero-seam" />
+              <div className="hero-frost" aria-hidden="true" />
+              <div className="hero-mist" aria-hidden="true" />
 
               <div className="absolute inset-x-0 bottom-0 z-20 px-6 pb-16 md:px-10 md:pb-[14vh] lg:px-14">
                 <div
@@ -2050,14 +2046,14 @@ export default function StreamDashboard({
                         <span className="h-1.5 w-1.5 animate-ping rounded-full bg-white" />
                         Live now
                       </div>
-                      <h1 className="font-[var(--font-body)] text-[2.25rem] font-bold uppercase leading-none tracking-[-0.035em] text-[#9db2dd] drop-shadow-[0_8px_24px_rgba(0,0,0,0.55)] md:text-[3.5rem]">
+                      <h1 className="font-[var(--font-body)] text-[2.25rem] font-bold uppercase leading-none tracking-[-0.035em] hero-title md:text-[3.5rem]">
                         {sportsHero.title}
                       </h1>
                     </>
                   ) : (
                     <>
                       <div className="mb-4 flex items-center gap-2.5 text-sm font-semibold text-white">
-                        <span className="flex h-6 w-6 flex-col items-center justify-center rounded-[3px] bg-[#e50914] text-[7px] font-extrabold leading-[0.92] tracking-[0.06em] text-white">
+                        <span className="flex h-6 w-6 flex-col items-center justify-center rounded-[3px] bg-frost text-[7px] font-extrabold leading-[0.92] tracking-[0.06em] text-ink-950">
                           <span>TOP</span>
                           <span className="text-[12px] tracking-[-0.02em]">10</span>
                         </span>
@@ -2067,13 +2063,13 @@ export default function StreamDashboard({
                         </span>
                       </div>
 
-                      <h1 className="font-[var(--font-body)] text-[2.25rem] font-bold uppercase leading-none tracking-[-0.035em] text-[#9db2dd] drop-shadow-[0_8px_24px_rgba(0,0,0,0.55)] md:text-[3.5rem]">
+                      <h1 className="font-[var(--font-body)] text-[2.25rem] font-bold uppercase leading-none tracking-[-0.035em] hero-title md:text-[3.5rem]">
                         {heroMovie.title}
                       </h1>
 
                       <div className="mt-4 flex flex-wrap items-center gap-x-2.5 gap-y-1 text-[13px] font-medium text-white/85 sm:text-sm">
                         <span className="flex items-center gap-1.5 text-white">
-                          <Star className="h-3.5 w-3.5 fill-[#E50914] text-[#E50914]" />
+                          <Star className="h-3.5 w-3.5 fill-frost text-frost" />
                           {heroMovie.rating ? heroMovie.rating.toFixed(1) : "N/A"}
                         </span>
                         <span className="text-white/30">•</span>
@@ -2097,7 +2093,7 @@ export default function StreamDashboard({
 
                   {activeSection === "sports" && (
                     <div className="mt-4 flex flex-wrap items-center gap-x-2.5 gap-y-1 text-[13px] font-medium text-white/85">
-                      <span className="font-extrabold text-[#E50914]">
+                      <span className="font-extrabold text-frost">
                         {sportsHero.category}
                       </span>
                       <span className="text-white/30">•</span>
@@ -2114,16 +2110,16 @@ export default function StreamDashboard({
                           playMovie(heroMovie);
                         }
                       }}
-                      className="snow-cap flex items-center gap-2.5 rounded-[10px] bg-white px-6 py-3 text-sm font-bold text-black shadow-[0_10px_30px_rgba(0,0,0,0.35)] transition-all hover:scale-[1.03] hover:bg-white/90 sm:px-8"
+                      className="flex items-center gap-2.5 rounded-[10px] bg-white px-6 py-3 text-sm font-bold text-ink-950 shadow-[0_10px_30px_rgba(0,0,0,0.35)] transition-all hover:scale-[1.03] hover:bg-white/90 sm:px-8"
                     >
-                      <Play className="h-[18px] w-[18px] fill-black" />
+                      <Play className="h-[18px] w-[18px] fill-ink-950" />
                       Play
                     </button>
                     <button
                       onClick={() => {
                         if (activeSection !== "sports") openDetail(heroMovie);
                       }}
-                      className="snow-cap flex items-center gap-2.5 rounded-[10px] border border-white/10 bg-white/[0.14] px-6 py-3 text-sm font-semibold text-white backdrop-blur-md transition-all hover:bg-white/[0.22] sm:px-8"
+                      className="flex items-center gap-2.5 rounded-[10px] border border-white/10 bg-white/[0.14] px-6 py-3 text-sm font-semibold text-white backdrop-blur-md transition-all hover:bg-white/[0.22] sm:px-8"
                     >
                       <Info className="h-[18px] w-[18px]" />
                       More info
@@ -2138,7 +2134,7 @@ export default function StreamDashboard({
                   <button
                     onClick={() => setIsMuted(!isMuted)}
                     aria-label={isMuted ? "Unmute" : "Mute"}
-                    className="hidden h-9 w-9 items-center justify-center rounded-full border border-white/15 bg-black/35 text-white/80 backdrop-blur-md transition-colors hover:border-white/40 hover:text-white sm:flex"
+                    className="hidden h-9 w-9 items-center justify-center rounded-full border border-white/15 bg-ink-950/35 text-white/80 backdrop-blur-md transition-colors hover:border-white/40 hover:text-white sm:flex"
                   >
                     {isMuted ? (
                       <VolumeX className="h-4 w-4" />
@@ -2165,7 +2161,7 @@ export default function StreamDashboard({
                   <button
                     onClick={() => setIsHeroPaused((prev) => !prev)}
                     aria-label={isHeroPaused ? "Resume slideshow" : "Pause slideshow"}
-                    className="flex h-10 w-10 items-center justify-center rounded-full border border-white/20 bg-black/35 text-white backdrop-blur-md transition-colors hover:border-white/50"
+                    className="flex h-10 w-10 items-center justify-center rounded-full border border-white/20 bg-ink-950/35 text-white backdrop-blur-md transition-colors hover:border-white/50"
                   >
                     {isHeroPaused ? (
                       <Play className="h-4 w-4 fill-white" />
@@ -2192,7 +2188,7 @@ export default function StreamDashboard({
                   {watchHistory.map((movie, idx) => (
                     <div
                       key={`continue-${movie.id}-${idx}`}
-                      className="group relative aspect-video w-[170px] flex-shrink-0 cursor-pointer overflow-hidden rounded-[10px] border border-white/[0.06] bg-[#181818] transition-all duration-300 hover:scale-[1.03] hover:border-white/25 hover:z-40 sm:w-[200px] md:w-[280px]"
+                      className="group relative aspect-video w-[170px] flex-shrink-0 cursor-pointer overflow-hidden rounded-[10px] border border-white/[0.06] bg-ink-900 transition-all duration-300 hover:scale-[1.03] hover:border-white/25 hover:z-40 sm:w-[200px] md:w-[280px]"
                       onClick={() => playMovie(movie)}
                     >
                       <Image
@@ -2209,7 +2205,7 @@ export default function StreamDashboard({
                             posterUrl(movie.posterPath),
                         ).startsWith("/")}
                       />
-                      <div className="absolute left-2 top-2 rounded bg-black/60 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-white border border-white/20 backdrop-blur-sm">
+                      <div className="absolute left-2 top-2 rounded bg-ink-950/60 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-white border border-white/20 backdrop-blur-sm">
                         {movie.mediaType === "tv"
                           ? "Resuming"
                           : "Recently Played"}
@@ -2217,13 +2213,13 @@ export default function StreamDashboard({
                       {/* Progress Bar */}
                       <div className="absolute bottom-0 left-2 right-2 h-[3px] overflow-hidden rounded-full bg-white/25">
                         <div
-                          className="h-full rounded-full bg-[#e50914]"
+                          className="h-full rounded-full bg-frost"
                           style={{ width: `${progressFor(movie)}%` }}
                         />
                       </div>
-                      <div className="absolute inset-0 bg-gradient-to-t from-[rgba(15,15,15,0.92)] via-transparent to-transparent opacity-0 transition-opacity duration-300 group-hover:opacity-100" />
+                      <div className="absolute inset-0 bg-gradient-to-t from-[rgba(5,9,15,0.92)] via-transparent to-transparent opacity-0 transition-opacity duration-300 group-hover:opacity-100" />
                       <div className="absolute inset-0 flex items-center justify-center opacity-0 transition-opacity group-hover:opacity-100">
-                        <span className="flex h-10 w-10 items-center justify-center rounded-full bg-black/70 text-white">
+                        <span className="flex h-10 w-10 items-center justify-center rounded-full bg-ink-950/70 text-white">
                           <Play className="h-4 w-4 fill-white" />
                         </span>
                       </div>
@@ -2237,26 +2233,26 @@ export default function StreamDashboard({
               <div className="space-y-6 px-6 md:px-10 lg:px-14">
                 <div className="flex flex-col gap-4 border-b border-white/10 pb-4 md:flex-row md:items-end md:justify-between">
                   <div className="space-y-2">
-                    <h2 className="flex items-center gap-2 text-[22px] font-semibold tracking-[-0.33px] text-[#f2f2f2]">
+                    <h2 className="flex items-center gap-2 text-[22px] font-semibold tracking-[-0.33px] text-ink-100">
                       Live Sports & TV
                       <span className="brand-chip px-2 py-1 text-[10px] uppercase tracking-[0.08em]">
                         Live
                       </span>
                     </h2>
-                    <p className="text-sm text-[#6f6f6f]">
+                    <p className="text-sm text-ink-400">
                       Watch live events, schedules, and TV channels dynamically
                       sourced from DaddyLive.
                     </p>
                   </div>
 
                   {/* Tabs: Channels vs Schedule */}
-                  <div className="flex self-start rounded-full border border-white/[0.06] bg-[#181818] p-1">
+                  <div className="flex self-start rounded-full border border-white/[0.06] bg-ink-900 p-1">
                     <button
                       onClick={() => setSportsTab("channels")}
                       className={`rounded-full px-4 py-1.5 text-xs font-semibold transition-colors ${
                         sportsTab === "channels"
-                          ? "bg-white text-black"
-                          : "text-[#b3b3b3] hover:text-white"
+                          ? "bg-white text-ink-950"
+                          : "text-ink-300 hover:text-white"
                       }`}
                     >
                       TV Channels
@@ -2265,8 +2261,8 @@ export default function StreamDashboard({
                       onClick={() => setSportsTab("schedule")}
                       className={`rounded-full px-4 py-1.5 text-xs font-semibold transition-colors ${
                         sportsTab === "schedule"
-                          ? "bg-white text-black"
-                          : "text-[#b3b3b3] hover:text-white"
+                          ? "bg-white text-ink-950"
+                          : "text-ink-300 hover:text-white"
                       }`}
                     >
                       Live Schedule
@@ -2276,12 +2272,12 @@ export default function StreamDashboard({
 
                 {isSportsLoading ? (
                   <div className="flex h-64 items-center justify-center">
-                    <div className="h-8 w-8 animate-spin rounded-full border-4 border-red-600 border-t-transparent" />
+                    <div className="h-8 w-8 animate-spin rounded-full border-4 border-frost border-t-transparent" />
                   </div>
                 ) : sportsTab === "channels" ? (
                   /* Channels Grid */
                   sportsChannels.length === 0 ? (
-                    <div className="text-center py-12 text-gray-400">No channels available at the moment.</div>
+                    <div className="text-center py-12 text-ink-300">No channels available at the moment.</div>
                   ) : (
                     <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6">
                       {sportsChannels.map((channel) => (
@@ -2294,9 +2290,9 @@ export default function StreamDashboard({
                               embedUrl: `https://dlhd.st/stream/stream-${channel.channel_id}.php`,
                             })
                           }
-                          className="group cursor-pointer rounded-xl border border-white/[0.06] bg-[#181818] p-4 text-center transition-all duration-300 hover:-translate-y-0.5 hover:border-white/25"
+                          className="group cursor-pointer rounded-xl border border-white/[0.06] bg-ink-900 p-4 text-center transition-all duration-300 hover:-translate-y-0.5 hover:border-white/25"
                         >
-                          <div className="relative mx-auto mb-3 flex aspect-square w-14 items-center justify-center overflow-hidden rounded-[10px] border border-white/[0.06] bg-black/40 p-2">
+                          <div className="relative mx-auto mb-3 flex aspect-square w-14 items-center justify-center overflow-hidden rounded-[10px] border border-white/[0.06] bg-ink-950/40 p-2">
                             {/* eslint-disable-next-line @next/next/no-img-element */}
                             <img
                               src={getLogoUrl(channel.logo_url)}
@@ -2308,7 +2304,7 @@ export default function StreamDashboard({
                               }}
                             />
                           </div>
-                          <h3 className="line-clamp-2 text-[13px] font-medium leading-snug text-[#b3b3b3] transition-colors group-hover:text-[#f2f2f2]">
+                          <h3 className="line-clamp-2 text-[13px] font-medium leading-snug text-ink-300 transition-colors group-hover:text-ink-100">
                             {channel.channel_name}
                           </h3>
                         </div>
@@ -2318,16 +2314,16 @@ export default function StreamDashboard({
                 ) : (
                   /* Schedule Lists */
                   Object.keys(sportsSchedule).length === 0 ? (
-                    <div className="text-center py-12 text-gray-400">No live schedule events available today.</div>
+                    <div className="text-center py-12 text-ink-300">No live schedule events available today.</div>
                   ) : (
                     <div className="space-y-8">
                       {Object.keys(sportsSchedule).map((dayKey) => (
                         <div key={dayKey} className="space-y-4">
-                          <h3 className="border-b border-white/[0.06] pb-2 text-[18px] font-semibold tracking-[-0.3px] text-[#f2f2f2]">{dayKey}</h3>
+                          <h3 className="border-b border-white/[0.06] pb-2 text-[18px] font-semibold tracking-[-0.3px] text-ink-100">{dayKey}</h3>
                           
                           {Object.keys(sportsSchedule[dayKey]).map((categoryKey) => (
                             <div key={categoryKey} className="space-y-3 pl-2">
-                              <h4 className="w-fit rounded-full bg-[#212121] px-3 py-1 text-xs font-semibold text-[#b3b3b3]">
+                              <h4 className="w-fit rounded-full bg-ink-850 px-3 py-1 text-xs font-semibold text-ink-300">
                                 {categoryKey}
                               </h4>
                               
@@ -2335,13 +2331,13 @@ export default function StreamDashboard({
                                 {sportsSchedule[dayKey][categoryKey].map((event: any, idx: number) => (
                                   <div
                                     key={`${event.event}-${idx}`}
-                                    className="flex flex-col gap-4 rounded-xl border border-white/[0.06] bg-[#181818] p-4 transition-colors hover:border-white/20 sm:flex-row sm:items-center sm:justify-between"
+                                    className="flex flex-col gap-4 rounded-xl border border-white/[0.06] bg-ink-900 p-4 transition-colors hover:border-white/20 sm:flex-row sm:items-center sm:justify-between"
                                   >
                                     <div className="space-y-1">
-                                      <span className="inline-block rounded bg-[#e50914]/15 px-2 py-0.5 text-[10px] font-bold text-[#ff4651]">
+                                      <span className="inline-block rounded bg-frost/15 px-2 py-0.5 text-[10px] font-bold text-frost">
                                         {event.time} GMT
                                       </span>
-                                      <h5 className="text-sm font-semibold text-[#f2f2f2] sm:text-base">{event.event}</h5>
+                                      <h5 className="text-sm font-semibold text-ink-100 sm:text-base">{event.event}</h5>
                                     </div>
                                     
                                     {/* Event Channels Badges */}
@@ -2356,7 +2352,7 @@ export default function StreamDashboard({
                                               embedUrl: `https://dlhd.st/stream/stream-${chan.channel_id}.php`,
                                             })
                                           }
-                                          className="flex items-center gap-1.5 rounded-lg border border-white/10 bg-white/5 px-3 py-1.5 text-xs text-[#b3b3b3] transition-all hover:border-white/30 hover:bg-white/10 hover:text-white"
+                                          className="flex items-center gap-1.5 rounded-lg border border-white/10 bg-white/5 px-3 py-1.5 text-xs text-ink-300 transition-all hover:border-white/30 hover:bg-white/10 hover:text-white"
                                         >
                                           <img
                                             src={getLogoUrl(chan.logo_url)}
@@ -2404,17 +2400,17 @@ export default function StreamDashboard({
           </div>
 
           {/* Footer */}
-          <footer className="mt-8 border-t border-white/[0.08] px-6 py-12 md:px-10 lg:px-14">
+          <footer className="mt-8 border-t border-frost/15 px-6 py-12 md:px-10 lg:px-14">
             <div className="mb-8 flex items-center gap-3">
-              <span className="font-[var(--font-heading)] text-3xl leading-none tracking-tighter text-[#e50914]">
+              <span className="font-[var(--font-heading)] text-3xl leading-none tracking-tighter text-brand">
                 D
               </span>
-              <span className="text-[11px] uppercase tracking-[0.26em] text-[#6f6f6f]">
+              <span className="text-[11px] uppercase tracking-[0.26em] text-ink-400">
                 Desi Movies
               </span>
             </div>
 
-            <div className="flex flex-wrap items-center gap-x-6 gap-y-3 text-[13px] text-[#b3b3b3]">
+            <div className="flex flex-wrap items-center gap-x-6 gap-y-3 text-[13px] text-ink-300">
               {[
                 { href: "/help", label: "Get help" },
                 { href: "/legal/terms", label: "Terms" },
@@ -2432,7 +2428,7 @@ export default function StreamDashboard({
             </div>
 
             <div className="mt-8 flex flex-wrap items-center gap-4">
-              <p className="text-[11px] text-[#6f6f6f]">
+              <p className="text-[11px] text-ink-400">
                 © 2026 DesiMovies. All rights reserved.
               </p>
               <p className="flex items-center gap-1.5 text-[11px] text-sky-200/70">
@@ -2448,23 +2444,23 @@ export default function StreamDashboard({
       {searchQuery && (
         <div
           data-lenis-prevent
-          className="fixed inset-0 z-[60] overflow-y-auto bg-[#0f0f0f]"
+          className="fixed inset-0 z-[60] overflow-y-auto bg-ink-950"
         >
           {/* Search Header */}
-          <div className="sticky top-0 z-10 flex flex-wrap items-center justify-between gap-3 border-b border-white/[0.06] bg-[#0f0f0f]/95 px-6 py-4 backdrop-blur-xl md:px-10 lg:px-14">
+          <div className="sticky top-0 z-10 flex flex-wrap items-center justify-between gap-3 border-b border-white/[0.06] bg-ink-950/95 px-6 py-4 backdrop-blur-xl md:px-10 lg:px-14">
             <div className="flex w-full items-center gap-3 sm:w-auto sm:gap-8">
               <button
-                className="cursor-pointer font-[var(--font-heading)] text-3xl leading-none tracking-tighter text-[#e50914]"
+                className="cursor-pointer font-[var(--font-heading)] text-3xl leading-none tracking-tighter text-brand"
                 onClick={() => setSearchQuery("")}
               >
                 D
               </button>
-              <div className="flex min-w-0 flex-1 items-center gap-2 rounded-full border border-white/10 bg-[#181818] px-4 py-2 transition-colors focus-within:border-white/30 sm:w-72 md:w-96">
-                <SearchIcon className="h-4 w-4 text-[#6f6f6f]" />
+              <div className="flex min-w-0 flex-1 items-center gap-2 rounded-full border border-white/10 bg-ink-900 px-4 py-2 transition-colors focus-within:border-white/30 sm:w-72 md:w-96">
+                <SearchIcon className="h-4 w-4 text-ink-400" />
                 <input
                   type="text"
                   placeholder="Titles, genres, or TMDB ID"
-                  className="w-full bg-transparent text-sm text-[#f2f2f2] outline-none placeholder:text-[#6f6f6f]"
+                  className="w-full bg-transparent text-sm text-ink-100 outline-none placeholder:text-ink-400"
                   value={searchQuery}
                   onChange={(e) => handleSearch(e.target.value)}
                   autoFocus
@@ -2472,7 +2468,7 @@ export default function StreamDashboard({
                 <button
                   aria-label="Close search"
                   onClick={() => setSearchQuery("")}
-                  className="text-[#6f6f6f] transition-colors hover:text-[#f2f2f2]"
+                  className="text-ink-400 transition-colors hover:text-ink-100"
                 >
                   <X className="h-4 w-4" />
                 </button>
@@ -2480,7 +2476,7 @@ export default function StreamDashboard({
             </div>
             <button
               onClick={() => setSearchQuery("")}
-              className="ml-auto flex items-center gap-2 text-[#f2f2f2] transition-colors hover:text-white"
+              className="ml-auto flex items-center gap-2 text-ink-100 transition-colors hover:text-white"
             >
               <span className="hidden text-sm font-medium md:inline">Close</span>
               <X className="h-5 w-5" />
@@ -2488,15 +2484,15 @@ export default function StreamDashboard({
           </div>
 
           <div className="px-6 pb-20 pt-8 md:px-10 lg:px-14">
-            <h2 className="mb-6 text-[22px] font-semibold tracking-[-0.33px] text-[#f2f2f2]">
+            <h2 className="mb-6 text-[22px] font-semibold tracking-[-0.33px] text-ink-100">
               Showing results for{" "}
-              <span className="text-[#b3b3b3]">&quot;{searchQuery}&quot;</span>
+              <span className="text-ink-300">&quot;{searchQuery}&quot;</span>
             </h2>
 
             {isSearchLoading ? (
               <div className="col-span-full py-20 flex flex-col items-center justify-center text-center">
-                <Loader2 className="h-10 w-10 animate-spin text-[#E50914] mb-4" />
-                <p className="text-lg font-medium text-gray-400">
+                <Loader2 className="h-10 w-10 animate-spin text-frost mb-4" />
+                <p className="text-lg font-medium text-ink-300">
                   Searching movies &amp; TV shows...
                 </p>
               </div>
@@ -2515,11 +2511,11 @@ export default function StreamDashboard({
               </div>
             ) : (
               <div className="col-span-full py-20 text-center">
-                <SearchIcon className="h-16 w-16 text-zinc-700 mx-auto mb-4" />
-                <p className="text-xl text-gray-500 font-medium">
+                <SearchIcon className="h-16 w-16 text-ink-700 mx-auto mb-4" />
+                <p className="text-xl text-ink-400 font-medium">
                   No results found for &quot;{searchQuery}&quot;
                 </p>
-                <p className="text-sm text-gray-600 mt-2">
+                <p className="text-sm text-ink-400 mt-2">
                   Try checking your spelling or searching for a different
                   title.
                 </p>
@@ -2536,12 +2532,12 @@ export default function StreamDashboard({
           onClick={closeDetail}
         >
           {/* Backdrop blur */}
-          <div className="absolute inset-0 bg-black/70 backdrop-blur-md" />
+          <div className="absolute inset-0 bg-ink-950/70 backdrop-blur-md" />
 
           {/* Modal Card */}
           <div
             data-lenis-prevent
-            className="relative z-10 max-h-[92vh] w-full max-w-[860px] overflow-y-auto rounded-2xl border border-white/[0.06] bg-[#181818] shadow-[0_40px_120px_rgba(0,0,0,0.85)]"
+            className="relative z-10 max-h-[92vh] w-full max-w-[860px] overflow-y-auto rounded-2xl border border-white/[0.06] bg-ink-900 shadow-[0_40px_120px_rgba(0,0,0,0.85)]"
             onClick={(e) => e.stopPropagation()}
           >
             {/* Backdrop image header */}
@@ -2562,20 +2558,20 @@ export default function StreamDashboard({
                   ).startsWith("/")}
                 />
               ) : (
-                <div className="h-full w-full bg-zinc-800 flex items-center justify-center">
-                  <p className="text-gray-500 text-xl font-bold">
+                <div className="h-full w-full bg-ink-800 flex items-center justify-center">
+                  <p className="text-ink-400 text-xl font-bold">
                     {detailMovie.title}
                   </p>
                 </div>
               )}
               {/* Gradient over image */}
-              <div className="absolute inset-0 bg-gradient-to-t from-[#181818] via-[#181818]/40 to-transparent" />
+              <div className="absolute inset-0 bg-gradient-to-t from-ink-900 via-ink-900/40 to-transparent" />
 
               {/* Close button */}
               <button
                 onClick={closeDetail}
                 aria-label="Close"
-                className="absolute right-4 top-4 flex h-9 w-9 items-center justify-center rounded-full border border-white/10 bg-black/70 text-white backdrop-blur-md transition-colors hover:border-white/40"
+                className="absolute right-4 top-4 flex h-9 w-9 items-center justify-center rounded-full border border-white/10 bg-ink-950/70 text-white backdrop-blur-md transition-colors hover:border-white/40"
               >
                 <X className="h-5 w-5" />
               </button>
@@ -2591,20 +2587,20 @@ export default function StreamDashboard({
             {/* Info section */}
             <div className="relative space-y-6 p-4 sm:p-6">
               {isLoadingDetail && (
-                <div className="pointer-events-none absolute inset-0 z-20 flex items-center justify-center bg-[#181818]/70 backdrop-blur-[2px]">
-                  <div className="h-10 w-10 animate-spin rounded-full border-4 border-[#e50914] border-t-transparent" />
+                <div className="pointer-events-none absolute inset-0 z-20 flex items-center justify-center bg-ink-900/70 backdrop-blur-[2px]">
+                  <div className="h-10 w-10 animate-spin rounded-full border-4 border-frost border-t-transparent" />
                 </div>
               )}
 
               <div className="grid grid-cols-1 gap-8 md:grid-cols-[1fr_210px]">
                 <div className="space-y-4">
                   {/* Meta row */}
-                  <div className="flex flex-wrap items-center gap-3 text-[13px] text-[#b3b3b3]">
+                  <div className="flex flex-wrap items-center gap-3 text-[13px] text-ink-300">
                     {(detailData ?? detailMovie).rating > 0 && (
-                      <span className="flex items-center gap-1.5 font-semibold text-[#f2f2f2]">
+                      <span className="flex items-center gap-1.5 font-semibold text-ink-100">
                         <svg
                           viewBox="0 0 24 24"
-                          className="h-3.5 w-3.5 fill-[#e50914] text-[#e50914]"
+                          className="h-3.5 w-3.5 fill-frost text-frost"
                           aria-hidden="true"
                         >
                           <path d="M12 2l2.9 6.26L21.5 9.3l-4.8 4.4 1.3 6.5L12 16.9 6 20.2l1.3-6.5L2.5 9.3l6.6-1.04L12 2z" />
@@ -2617,11 +2613,11 @@ export default function StreamDashboard({
                         {(detailData ?? detailMovie).releaseDate.slice(0, 4)}
                       </span>
                     )}
-                    <span className="rounded border border-white/15 px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-[#b3b3b3]">
+                    <span className="rounded border border-white/15 px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-ink-300">
                       {detailMovie.mediaType === "tv" ? "Series" : "Movie"}
                     </span>
                     {(detailData as any)?.genres?.slice(0, 3).map((g: any) => (
-                      <span key={g} className="font-medium text-[#b3b3b3]">
+                      <span key={g} className="font-medium text-ink-300">
                         {g}
                       </span>
                     ))}
@@ -2629,7 +2625,7 @@ export default function StreamDashboard({
 
                   {/* Overview */}
                   {(detailData ?? (detailMovie as any)).overview && (
-                    <p className="text-sm leading-relaxed text-[#b3b3b3]">
+                    <p className="text-sm leading-relaxed text-ink-300">
                       {(detailData ?? (detailMovie as any)).overview}
                     </p>
                   )}
@@ -2638,15 +2634,15 @@ export default function StreamDashboard({
                   <div className="flex flex-wrap items-center gap-3 pt-2">
                     <button
                       onClick={() => playMovie(detailMovie)}
-                      className="flex items-center gap-2 rounded-lg bg-white px-6 py-2.5 text-sm font-bold text-black transition-all duration-200 hover:bg-white/90"
+                      className="flex items-center gap-2 rounded-lg bg-white px-6 py-2.5 text-sm font-bold text-ink-950 transition-all duration-200 hover:bg-white/90"
                     >
-                      <Play className="h-4 w-4 fill-black" /> Play
+                      <Play className="h-4 w-4 fill-ink-950" /> Play
                     </button>
                     <button
                       onClick={() => toggleMyList(detailMovie)}
                       className={`flex h-10 w-10 items-center justify-center rounded-full border transition-all duration-200 hover:scale-105 ${
                         isInMyList(detailMovie)
-                          ? "border-white bg-white text-black"
+                          ? "border-white bg-white text-ink-950"
                           : "border-white/25 bg-transparent text-white hover:border-white"
                       }`}
                       title={
@@ -2664,16 +2660,16 @@ export default function StreamDashboard({
 
                 <div className="space-y-4 text-xs">
                   <div>
-                    <span className="text-[#6f6f6f]">Genres: </span>
-                    <span className="text-[#b3b3b3]">
+                    <span className="text-ink-400">Genres: </span>
+                    <span className="text-ink-300">
                       {(detailData as SearchResult)?.genres?.join(", ") ||
                         "N/A"}
                     </span>
                   </div>
                   {(detailData as SearchResult)?.tagline && (
                     <div>
-                      <span className="text-[#6f6f6f]">This show is: </span>
-                      <span className="italic text-[#b3b3b3]">
+                      <span className="text-ink-400">This show is: </span>
+                      <span className="italic text-ink-300">
                         {(detailData as SearchResult).tagline}
                       </span>
                     </div>
@@ -2685,13 +2681,13 @@ export default function StreamDashboard({
               {detailMovie.mediaType === "tv" && (
                 <div className="space-y-4 border-t border-white/[0.06] pt-6">
                   <div className="flex flex-wrap items-center justify-between gap-3">
-                    <h3 className="text-[22px] font-semibold tracking-[-0.33px] text-[#f2f2f2]">
+                    <h3 className="text-[22px] font-semibold tracking-[-0.33px] text-ink-100">
                       Episodes
                     </h3>
                     <select
                       value={detailSeason}
                       onChange={(e) => setDetailSeason(Number(e.target.value))}
-                      className="cursor-pointer rounded-lg border border-white/10 bg-[#212121] px-3 py-1.5 text-sm text-[#f2f2f2] outline-none transition-colors focus:border-white/40"
+                      className="cursor-pointer rounded-lg border border-white/10 bg-ink-850 px-3 py-1.5 text-sm text-ink-100 outline-none transition-colors focus:border-white/40"
                     >
                       {Array.from(
                         {
@@ -2714,7 +2710,7 @@ export default function StreamDashboard({
                       detailData.seasonDetails.map((ep: any) => (
                         <div
                           key={ep.id}
-                          className="group/ep flex cursor-pointer flex-col items-start gap-3 rounded-xl border border-transparent p-3 transition-colors hover:border-white/[0.06] hover:bg-[#212121] sm:flex-row sm:items-center sm:gap-4 sm:p-4"
+                          className="group/ep flex cursor-pointer flex-col items-start gap-3 rounded-xl border border-transparent p-3 transition-colors hover:border-white/[0.06] hover:bg-ink-850 sm:flex-row sm:items-center sm:gap-4 sm:p-4"
                           onClick={() =>
                             playMovie(detailMovie, {
                               season: detailSeason,
@@ -2722,10 +2718,10 @@ export default function StreamDashboard({
                             })
                           }
                         >
-                          <span className="w-6 text-xl font-semibold text-[#6f6f6f]">
+                          <span className="w-6 text-xl font-semibold text-ink-400">
                             {ep.episode_number}
                           </span>
-                          <div className="relative aspect-video w-32 shrink-0 overflow-hidden rounded-lg bg-[#212121]">
+                          <div className="relative aspect-video w-32 shrink-0 overflow-hidden rounded-lg bg-ink-850">
                             {ep.still_path ? (
                               <Image
                                 src={`https://image.tmdb.org/t/p/w300${ep.still_path}`}
@@ -2735,20 +2731,20 @@ export default function StreamDashboard({
                               />
                             ) : (
                               <div className="flex h-full w-full items-center justify-center">
-                                <Play className="h-6 w-6 text-[#6f6f6f]" />
+                                <Play className="h-6 w-6 text-ink-400" />
                               </div>
                             )}
-                            <div className="absolute inset-0 bg-black/20 transition-colors group-hover/ep:bg-black/0" />
+                            <div className="absolute inset-0 bg-ink-950/20 transition-colors group-hover/ep:bg-ink-950/0" />
                           </div>
                           <div className="flex-grow">
-                            <h4 className="text-sm font-semibold text-[#f2f2f2]">
+                            <h4 className="text-sm font-semibold text-ink-100">
                               {ep.name}
                             </h4>
-                            <p className="mt-1 line-clamp-2 text-xs text-[#6f6f6f]">
+                            <p className="mt-1 line-clamp-2 text-xs text-ink-400">
                               {ep.overview || "No description available."}
                             </p>
                           </div>
-                          <div className="whitespace-nowrap text-xs font-medium text-[#6f6f6f]">
+                          <div className="whitespace-nowrap text-xs font-medium text-ink-400">
                             {ep.runtime} min
                           </div>
                         </div>
@@ -2758,7 +2754,7 @@ export default function StreamDashboard({
                         {[1, 2, 3].map((i) => (
                           <div
                             key={i}
-                            className="h-20 w-full animate-pulse bg-zinc-800 rounded-lg"
+                            className="h-20 w-full animate-pulse bg-ink-800 rounded-lg"
                           />
                         ))}
                       </div>
@@ -2770,7 +2766,7 @@ export default function StreamDashboard({
               {/* Similar Media Section */}
               {detailData?.similar && detailData.similar.length > 0 && (
                 <div className="space-y-4 border-t border-white/[0.06] pt-6">
-                  <h3 className="text-[22px] font-semibold tracking-[-0.33px] text-[#f2f2f2]">
+                  <h3 className="text-[22px] font-semibold tracking-[-0.33px] text-ink-100">
                     More Like This
                   </h3>
                   <div className="grid grid-cols-3 gap-3 sm:grid-cols-4 sm:gap-4">
