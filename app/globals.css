@@ -620,6 +620,29 @@ html.lenis {
   }
 }
 
+/* A slight drift of accumulated snow resting on the top edge of key
+   buttons (nav pills, icon buttons, hero CTAs). The tile is a seamless
+   bumpy band repeated across the width, so every button gets a couple
+   of little mounds. */
+.snow-cap {
+  position: relative; /* anchor for the pseudo-element below */
+}
+
+.snow-cap::before {
+  content: "";
+  position: absolute;
+  top: -4px;
+  left: 15%;
+  right: 15%;
+  height: 9px;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 12'%3E%3Cdefs%3E%3ClinearGradient id='s' x1='0' y1='0' x2='0' y2='1'%3E%3Cstop stop-color='%23ffffff'/%3E%3Cstop offset='1' stop-color='%23d8ecff'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpath d='M0 12V8C3 3 7 2 10 5C13 0 17 0 21 4C25 0 29 1 32 5C35 3 38 5 40 8V12Z' fill='url(%23s)'/%3E%3C/svg%3E")
+    repeat-x left top / auto 100%;
+  /* Lifts the drift off the surface — also keeps it readable on the
+     white Play button, where white-on-white would vanish. */
+  filter: drop-shadow(0 1px 1.5px rgba(0, 0, 0, 0.4));
+  pointer-events: none;
+}
+
 /* Holiday rail — icy heading with a snowflake marker. */
 .scroll-row--winter .row-heading {
   color: #e8f6ff;

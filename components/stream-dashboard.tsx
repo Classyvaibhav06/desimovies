@@ -1515,7 +1515,7 @@ export default function StreamDashboard({
                   <button
                     key={item.key}
                     onClick={() => goToSection(item.key)}
-                    className={`flex items-center gap-2 rounded-full px-4 py-2 text-[13px] font-medium transition-all duration-300 ${
+                    className={`snow-cap flex items-center gap-2 rounded-full px-4 py-2 text-[13px] font-medium transition-all duration-300 ${
                       isActive
                         ? "bg-white/[0.09] text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.09)]"
                         : "text-[#b3b3b3] hover:bg-white/5 hover:text-white"
@@ -1532,7 +1532,7 @@ export default function StreamDashboard({
                 <button
                   onClick={() => setIsMoreOpen((prev) => !prev)}
                   aria-label="More sections"
-                  className={`flex h-9 w-9 items-center justify-center rounded-full transition-colors ${
+                  className={`snow-cap flex h-9 w-9 items-center justify-center rounded-full transition-colors ${
                     isMoreOpen || MORE_NAV.some((item) => item.key === activeSection)
                       ? "bg-white/[0.09] text-white"
                       : "text-[#b3b3b3] hover:bg-white/5 hover:text-white"
@@ -1600,7 +1600,7 @@ export default function StreamDashboard({
                     if (isSearchOpen) setSearchQuery("");
                   }}
                   aria-label="Search"
-                  className="flex h-9 w-9 items-center justify-center rounded-full text-[#f2f2f2] transition-colors hover:bg-white/5 hover:text-white"
+                  className="snow-cap flex h-9 w-9 items-center justify-center rounded-full text-[#f2f2f2] transition-colors hover:bg-white/5 hover:text-white"
                 >
                   {isSearchOpen ? (
                     <X className="h-4 w-4" />
@@ -1613,7 +1613,7 @@ export default function StreamDashboard({
               {/* Account */}
               <button
                 aria-label="Account"
-                className="flex h-9 w-9 items-center justify-center rounded-full text-[#f2f2f2] transition-colors hover:bg-white/5 hover:text-white"
+                className="snow-cap flex h-9 w-9 items-center justify-center rounded-full text-[#f2f2f2] transition-colors hover:bg-white/5 hover:text-white"
               >
                 <User className="h-[18px] w-[18px]" />
               </button>
@@ -2114,7 +2114,7 @@ export default function StreamDashboard({
                           playMovie(heroMovie);
                         }
                       }}
-                      className="flex items-center gap-2.5 rounded-[10px] bg-white px-6 py-3 text-sm font-bold text-black shadow-[0_10px_30px_rgba(0,0,0,0.35)] transition-all hover:scale-[1.03] hover:bg-white/90 sm:px-8"
+                      className="snow-cap flex items-center gap-2.5 rounded-[10px] bg-white px-6 py-3 text-sm font-bold text-black shadow-[0_10px_30px_rgba(0,0,0,0.35)] transition-all hover:scale-[1.03] hover:bg-white/90 sm:px-8"
                     >
                       <Play className="h-[18px] w-[18px] fill-black" />
                       Play
@@ -2123,7 +2123,7 @@ export default function StreamDashboard({
                       onClick={() => {
                         if (activeSection !== "sports") openDetail(heroMovie);
                       }}
-                      className="flex items-center gap-2.5 rounded-[10px] border border-white/10 bg-white/[0.14] px-6 py-3 text-sm font-semibold text-white backdrop-blur-md transition-all hover:bg-white/[0.22] sm:px-8"
+                      className="snow-cap flex items-center gap-2.5 rounded-[10px] border border-white/10 bg-white/[0.14] px-6 py-3 text-sm font-semibold text-white backdrop-blur-md transition-all hover:bg-white/[0.22] sm:px-8"
                     >
                       <Info className="h-[18px] w-[18px]" />
                       More info
