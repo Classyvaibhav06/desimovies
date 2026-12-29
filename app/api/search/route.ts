@@ -145,7 +145,11 @@ function addAnime(results: SearchResult[], query: string): SearchResult[] {
   const isExact = (item: SearchResult) =>
     wanted !== "" && normalizeSearchText(item.title) === wanted;
   return [
-    ...results.filter(isExact),
+    // Several titles can share a name: the one people mean is usually the
+    // one people are watching.
+    ...results
+      .filter(isExact)
+      .sort((a, b) => (b.popularity ?? 0) - (a.popularity ?? 0)),
     ...anime,
     ...results.filter((item) => !isExact(item)),
   ];

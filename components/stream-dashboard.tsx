@@ -11,6 +11,7 @@ import type {
   SearchResult,
   MovieSummary,
 } from "@/lib/tmdb";
+import { HeroTrailer } from "@/components/hero-trailer";
 import { MovieCard, MovieRow, PosterImage } from "@/components/movie-card";
 import { normalizeSearchText } from "@/lib/search-utils";
 import { pageTitle, SITE_TITLE } from "@/lib/site";
@@ -43,6 +44,8 @@ import {
 import {
   Play,
   Pause,
+  Volume2,
+  VolumeX,
   Info,
   Search as SearchIcon,
   Bookmark,
@@ -384,6 +387,8 @@ export default function StreamDashboard({
   const [activeSection, setActiveSection] = useState<SectionKey>("home");
   const [heroIndex, setHeroIndex] = useState(0);
   const [isHeroPaused, setIsHeroPaused] = useState(false);
+  const [isTrailerPlaying, setIsTrailerPlaying] = useState(false);
+  const [isTrailerSoundOn, setIsTrailerSoundOn] = useState(false);
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [isMoreOpen, setIsMoreOpen] = useState(false);
   const [selectedCategoryKey, setSelectedCategoryKey] = useState<string | null>(
@@ -1048,14 +1053,28 @@ export default function StreamDashboard({
   }, [activeSection, selectedCategoryKey]);
 
   useEffect(() => {
-    if (isHeroPaused || isPlayerOpen || heroList.length < 2 || activeSection === "sports") {
+    if (
+      isHeroPaused ||
+      isPlayerOpen ||
+      isTrailerPlaying ||
+      heroList.length < 2 ||
+      activeSection === "sports"
+    ) {
       return;
     }
     const timer = window.setInterval(() => {
       setHeroIndex((prev) => (prev + 1) % heroList.length);
     }, 9000);
     return () => window.clearInterval(timer);
-  }, [isHeroPaused, isPlayerOpen, heroList.length, activeSection]);
+  }, [
+    isHeroPaused,
+    isPlayerOpen,
+    isTrailerPlaying,
+    heroList.length,
+    activeSection,
+    // Give every title its full time, also after picking one by hand.
+    heroIndex,
+  ]);
 
   function closeSearch() {
     setSearchQuery("");
@@ -2031,6 +2050,22 @@ export default function StreamDashboard({
                       : backdropUrl(heroMovie.backdropPath) || posterUrl(heroMovie.posterPath),
                   ).startsWith("/")}
                 />
+                {activeSection !== "sports" && (
+                  <HeroTrailer
+                    target={heroMovie}
+                    active={
+                      !isHeroPaused &&
+                      !detailMovie &&
+                      !searchQuery &&
+                      !isMobileMenuOpen
+                    }
+                    sound={isTrailerSoundOn}
+                    onPlayingChange={setIsTrailerPlaying}
+                    onFinished={() =>
+                      setHeroIndex((prev) => (prev + 1) % heroList.length)
+                    }
+                  />
+                )}
                 {/* cinematic overlays */}
                 <div className="absolute inset-0 z-10 bg-[linear-gradient(90deg,rgba(5,9,15,0.95)_0%,rgba(5,9,15,0.72)_34%,rgba(5,9,15,0.18)_64%,rgba(5,9,15,0)_100%)]" />
                 <div className="absolute inset-0 z-10 bg-[linear-gradient(180deg,rgba(5,9,15,0.72)_0%,rgba(5,9,15,0)_24%,rgba(5,9,15,0)_60%,rgba(5,9,15,0.4)_100%)]" />
@@ -2152,6 +2187,24 @@ export default function StreamDashboard({
                       />
                     ))}
                   </div>
+
+                  {isTrailerPlaying && (
+                    <button
+                      onClick={() => setIsTrailerSoundOn((prev) => !prev)}
+                      aria-label={
+                        isTrailerSoundOn
+                          ? "Turn trailer sound off"
+                          : "Turn trailer sound on"
+                      }
+                      className="flex h-10 w-10 items-center justify-center rounded-full border border-white/20 bg-ink-950/35 text-white backdrop-blur-md transition-colors hover:border-white/50"
+                    >
+                      {isTrailerSoundOn ? (
+                        <Volume2 className="h-4 w-4" />
+                      ) : (
+                        <VolumeX className="h-4 w-4" />
+                      )}
+                    </button>
+                  )}
 
                   <button
                     onClick={() => setIsHeroPaused((prev) => !prev)}

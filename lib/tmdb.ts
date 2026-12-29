@@ -51,6 +51,8 @@ export type SearchResult = {
   tagline?: string;
   /** AniList id — anime are keyed by AniList, not TMDB. */
   anilistId?: number;
+  /** TMDB's current popularity, used to order titles with the same name. */
+  popularity?: number;
   episodes?: number;
   numberOfSeasons?: number;
   seasons?: Array<{
@@ -579,7 +581,7 @@ async function loadCategoryMovies(): Promise<{
 type TmdbSearchResponse = {
   results: Array<{
     id: number; title?: string; name?: string; overview: string; poster_path: string | null; backdrop_path: string | null;
-    release_date?: string; first_air_date?: string; vote_average: number;
+    release_date?: string; first_air_date?: string; vote_average: number; popularity?: number;
   }>;
 };
 
@@ -643,7 +645,7 @@ async function fetchTmdbSearchResults(authConfig: TmdbAuthConfig, mediaType: "mo
   return data.results.slice(0, SEARCH_RESULT_LIMIT).map((item) => ({
     id: item.id, title: item.title ?? item.name ?? "Untitled", overview: item.overview,
     posterPath: item.poster_path, backdropPath: item.backdrop_path, releaseDate: item.release_date ?? item.first_air_date ?? "",
-    rating: Number(item.vote_average.toFixed(1)), mediaType
+    rating: Number(item.vote_average.toFixed(1)), mediaType, popularity: item.popularity ?? 0
   }));
 }
 
@@ -689,6 +691,36 @@ export async function getSimilarMedia(mediaType: "movie" | "tv", tmdbId: number)
     }));
     return applyFanartFallbackToSearchResults(results);
   } catch { return []; }
+}
+
+type TmdbVideo = {
+  key: string; site: string; type: string; official?: boolean; iso_639_1?: string | null; published_at?: string;
+};
+
+const TRAILER_LANGUAGES = "en,hi,ta,te,ml,kn,pa,ja,ko,null";
+const trailerCache = new Map<string, string[]>();
+
+/** YouTube ids for a title, best first. More than one, as some block embedding. */
+export async function getTrailerKeys(mediaType: "movie" | "tv", tmdbId: number): Promise<string[]> {
+  const cacheKey = `${mediaType}:${tmdbId}`;
+  const cached = trailerCache.get(cacheKey);
+  if (cached) return cached;
+
+  const authConfig = getTmdbAuthConfig();
+  let url = `${TMDB_BASE_URL}/${mediaType}/${tmdbId}/videos?language=en-US&include_video_language=${TRAILER_LANGUAGES}`;
+  if (authConfig.appendApiKeyToUrl) url = `${url}&api_key=${process.env.TMDB_API_KEY?.trim()}`;
+  const response = await fetch(url, { headers: authConfig.headers, next: { revalidate: 86400 }, signal: AbortSignal.timeout(4000) });
+  if (!response.ok) throw new Error(`TMDB videos failed with status ${response.status}`);
+
+  const data = (await response.json()) as { results?: TmdbVideo[] };
+  const score = (video: TmdbVideo) => (video.type === "Trailer" ? 2 : 0) + (video.official ? 1 : 0);
+  const keys = (data.results ?? [])
+    .filter((video) => video.site === "YouTube" && /^[\w-]{6,20}$/.test(video.key) && ["Trailer", "Teaser"].includes(video.type))
+    .sort((a, b) => score(b) - score(a) || (b.published_at ?? "").localeCompare(a.published_at ?? ""))
+    .slice(0, 3)
+    .map((video) => video.key);
+  trailerCache.set(cacheKey, keys);
+  return keys;
 }
 
 export async function getMediaByTmdbIds(ids: number[], mediaType: "movie" | "tv"): Promise<SearchResult[]> {
