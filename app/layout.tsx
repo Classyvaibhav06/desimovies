@@ -60,6 +60,8 @@ export default function RootLayout({
       suppressHydrationWarning
     >
       <body className="font-[var(--font-body)]" suppressHydrationWarning>
+        {/* Northern lights behind every page */}
+        <div className="aurora" aria-hidden="true" />
         <SmoothScrollProvider>{children}</SmoothScrollProvider>
         {/* Winter update — decorative snowfall above content, below the player */}
         <WinterSnow />

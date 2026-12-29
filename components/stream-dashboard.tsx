@@ -12,6 +12,8 @@ import type {
   MovieSummary,
 } from "@/lib/tmdb";
 import { HeroTrailer } from "@/components/hero-trailer";
+import { SnowControl } from "@/components/winter/snow-control";
+import { SnowScene } from "@/components/winter/snow-scene";
 import {
   addToHistory,
   describeProgress,
@@ -1632,6 +1634,9 @@ export default function StreamDashboard({
                           )}
                         </button>
                       ))}
+                      <div className="mt-1 border-t border-white/10">
+                        <SnowControl />
+                      </div>
                     </div>
                   </>
                 )}
@@ -1790,7 +1795,10 @@ export default function StreamDashboard({
                 );
               })}
             </div>
-            <div className="mt-2 border-t border-white/10 px-3 py-3">
+            <div className="mt-2 border-t border-white/10">
+              <SnowControl />
+            </div>
+            <div className="border-t border-white/10 px-3 py-3">
               <p className="font-[var(--font-heading)] text-lg leading-none text-brand">
                 DESI MOVIES
               </p>
@@ -2551,7 +2559,8 @@ export default function StreamDashboard({
           </div>
 
           {/* Footer */}
-          <footer className="mt-8 border-t border-frost/15 px-6 py-12 md:px-10 lg:px-14">
+          <SnowScene />
+          <footer className="snow-footer relative px-6 pb-12 pt-2 md:px-10 lg:px-14">
             <div className="mb-8 flex items-center gap-3">
               <span className="font-[var(--font-heading)] text-3xl leading-none tracking-tighter text-brand">
                 D

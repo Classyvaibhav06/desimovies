@@ -153,6 +153,7 @@ html.lenis {
   align-items: stretch;
   gap: 6px;
   padding-inline: 24px;
+  padding-top: 16px; /* room for the snow on the posters */
   overflow-x: auto;
   overflow-y: hidden;
   scrollbar-width: none;
@@ -198,6 +199,9 @@ html.lenis {
   opacity: 0;
   transition: opacity 0.28s ease;
   z-index: 5;
+  /* soft top and bottom, or the shading shows as a box on the northern lights */
+  -webkit-mask-image: linear-gradient(180deg, transparent, #000 18%, #000 70%, transparent);
+  mask-image: linear-gradient(180deg, transparent, #000 18%, #000 70%, transparent);
 }
 
 .scroll-row::before {
@@ -848,6 +852,138 @@ html.lenis {
   }
 }
 
+/* Northern lights: the same curtains twice, swaying against each other.
+   Behind the rows and above the backdrop gradient; the banner covers them, so
+   its artwork keeps its own colours. */
+.aurora {
+  position: fixed;
+  inset: 0 0 auto;
+  z-index: -1;
+  height: 78vh;
+  overflow: hidden;
+  opacity: 0.4;
+  pointer-events: none;
+}
+
+.aurora::before,
+.aurora::after {
+  content: "";
+  position: absolute;
+  inset: -6% -14% 0;
+  background: url("/winter/aurora.webp") center top / 100% 100% no-repeat;
+  animation: aurora-sway 34s ease-in-out infinite alternate;
+}
+
+.aurora::after {
+  transform: scaleX(-1);
+  opacity: 0.55;
+  animation: aurora-sway-back 47s ease-in-out infinite alternate;
+}
+
+@keyframes aurora-sway {
+  from {
+    transform: translate3d(-4%, 0, 0) skewX(-3deg);
+    opacity: 0.75;
+  }
+  to {
+    transform: translate3d(4%, -3%, 0) skewX(4deg);
+    opacity: 1;
+  }
+}
+
+@keyframes aurora-sway-back {
+  from {
+    transform: translate3d(5%, -2%, 0) scaleX(-1) skewX(3deg);
+    opacity: 0.3;
+  }
+  to {
+    transform: translate3d(-5%, 0, 0) scaleX(-1) skewX(-4deg);
+    opacity: 0.7;
+  }
+}
+
+/* Snow resting on the top edge of a poster. Five shapes, taken in turn. */
+.movie-card::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  right: 0;
+  z-index: 4;
+  width: var(--poster, 100%);
+  aspect-ratio: 400 / 56;
+  transform: translateY(-57%); /* the poster edge runs 57% down the artwork */
+  background: url("/winter/snowcaps.webp") 0 0 / 100% 500% no-repeat;
+  pointer-events: none;
+}
+
+.movie-card:nth-child(5n + 2)::before {
+  background-position-y: 25%;
+}
+
+.movie-card:nth-child(5n + 3)::before {
+  background-position-y: 50%;
+}
+
+.movie-card:nth-child(5n + 4)::before {
+  background-position-y: 75%;
+}
+
+.movie-card:nth-child(5n)::before {
+  background-position-y: 100%;
+}
+
+/* Mountains, mist and firs at the end of the page. */
+.snow-scene {
+  position: relative;
+  height: clamp(260px, 38vw, 640px);
+  margin-top: -40px;
+  overflow: hidden;
+  pointer-events: none;
+  -webkit-mask-image: linear-gradient(180deg, transparent, #000 22%);
+  mask-image: linear-gradient(180deg, transparent, #000 22%);
+}
+
+.snow-scene img {
+  position: absolute;
+  left: 50%;
+  width: max(100%, 900px);
+  max-width: none;
+  height: auto;
+  transform: translateX(-50%);
+}
+
+.snow-scene__peaks {
+  bottom: 14%;
+}
+
+.snow-scene__firs {
+  bottom: 0;
+}
+
+.snow-scene__mist {
+  position: absolute;
+  inset: 30% -1400px 8% 0; /* one tile wider, so the drift can loop */
+  background: url("/winter/fog.webp") 0 bottom / 1400px 100% repeat-x;
+  opacity: 0.6;
+  -webkit-mask-image: linear-gradient(180deg, transparent, #000 55%, #000 75%, transparent);
+  mask-image: linear-gradient(180deg, transparent, #000 55%, #000 75%, transparent);
+  animation: mist-drift 110s linear infinite;
+}
+
+/* Melts the foreground snow into the footer. */
+.snow-scene::after {
+  content: "";
+  position: absolute;
+  inset: auto 0 0;
+  height: 24%;
+  background: linear-gradient(180deg, transparent, var(--ink-950));
+}
+
+.snow-footer {
+  margin-top: -1px; /* no hairline between the two at fractional zoom */
+  background: var(--ink-950);
+}
+
 /* Holiday rail — icy heading with a snowflake marker. */
 .scroll-row--winter .row-heading {
   color: var(--ink-100);
@@ -867,7 +1003,10 @@ html.lenis {
     display: none;
   }
 
-  .hero-mist::before {
+  .hero-mist::before,
+  .snow-scene__mist,
+  .aurora::before,
+  .aurora::after {
     animation: none;
   }
 }

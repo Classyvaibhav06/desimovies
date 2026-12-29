@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
+import { SNOW_LEVELS, useSnowLevel } from "./snow-level";
 
 /**
  * Winter update — a decorative snowfall layer for the whole site.
@@ -24,7 +25,8 @@ import { useEffect, useMemo, useState } from "react";
  * - Every flake carries its own wind (sideways travel over the fall), drift
  *   sway and spin, and a *negative* delay so the screen is already full of
  *   snow on first paint.
- * - Density scales with viewport area (38–90 flakes), matching the ref.
+ * - Density scales with viewport area (38–90 flakes), matching the ref, then
+ *   with the amount the visitor picked (see snow-level.ts).
  */
 
 /** Inner SVG markup for one crystal arm; rotated 6× to form the flake. */
@@ -81,11 +83,13 @@ type Flake = {
 
 type SnowLayer = { back: Flake[]; front: Flake[] };
 
-function makeSnow(): SnowLayer {
+function makeSnow(density: number): SnowLayer {
   const vw = typeof window === "undefined" ? 1440 : window.innerWidth;
   const vh = typeof window === "undefined" ? 900 : window.innerHeight;
   // 38–90 flakes, scaling with viewport area (same density curve as the ref).
-  const count = Math.round(Math.min(90, Math.max(38, (vw * vh) / 20000)));
+  const count = Math.round(
+    Math.min(90, Math.max(38, (vw * vh) / 20000)) * density,
+  );
   // Small screens keep the same count but lighter flakes.
   const scale = vw < 640 ? 0.72 : 1;
   // Front layer = ~40% of the flakes: bigger, brighter, faster.
@@ -142,7 +146,12 @@ function Flake({ flake }: { flake: Flake }) {
 
 export function WinterSnow() {
   const [enabled, setEnabled] = useState(false);
-  const layers = useMemo(() => makeSnow(), []);
+  const level = useSnowLevel();
+  const layers = useMemo(
+    () =>
+      makeSnow(SNOW_LEVELS.find((item) => item.key === level)?.density ?? 1),
+    [level],
+  );
 
   useEffect(() => {
     const query = window.matchMedia("(prefers-reduced-motion: reduce)");
@@ -152,7 +161,7 @@ export function WinterSnow() {
     return () => query.removeEventListener("change", sync);
   }, []);
 
-  if (!enabled) return null;
+  if (!enabled || level === "off") return null;
 
   return (
     <div aria-hidden="true" className="snowfall">
