@@ -694,7 +694,7 @@ export async function getSimilarMedia(mediaType: "movie" | "tv", tmdbId: number)
 }
 
 type TmdbVideo = {
-  key: string; site: string; type: string; official?: boolean; iso_639_1?: string | null; published_at?: string;
+  key: string; name?: string; site: string; type: string; official?: boolean; iso_639_1?: string | null; published_at?: string;
 };
 
 const TRAILER_LANGUAGES = "en,hi,ta,te,ml,kn,pa,ja,ko,null";
@@ -713,9 +713,12 @@ export async function getTrailerKeys(mediaType: "movie" | "tv", tmdbId: number):
   if (!response.ok) throw new Error(`TMDB videos failed with status ${response.status}`);
 
   const data = (await response.json()) as { results?: TmdbVideo[] };
-  const score = (video: TmdbVideo) => (video.type === "Trailer" ? 2 : 0) + (video.official ? 1 : 0);
+  // English before dubs of the same trailer; a title without one keeps its own language.
+  const score = (video: TmdbVideo) =>
+    (video.type === "Trailer" ? 4 : 0) + (video.official ? 2 : 0) + (video.iso_639_1 === "en" ? 1 : 0);
   const keys = (data.results ?? [])
     .filter((video) => video.site === "YouTube" && /^[\w-]{6,20}$/.test(video.key) && ["Trailer", "Teaser"].includes(video.type))
+    .filter((video) => !/\b(fan[\s-]?(edit|made|trailer)|concept)\b/i.test(video.name ?? ""))
     .sort((a, b) => score(b) - score(a) || (b.published_at ?? "").localeCompare(a.published_at ?? ""))
     .slice(0, 3)
     .map((video) => video.key);

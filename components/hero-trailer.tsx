@@ -13,7 +13,11 @@ const SILENT_SECONDS = 45;
 // Each trailer plays once per visit, so an idle page doesn't stream forever.
 const alreadyPlayed = new Set<string>();
 
-/** Skips phones, data saver, slow connections and reduced motion. */
+/**
+ * Skips phones, data saver, very slow connections and reduced motion.
+ * Browsers call any connection with a slow reply "3g", home broadband too, and
+ * YouTube lowers its quality by itself, so only 2g is ruled out.
+ */
 function trailersWelcome(): boolean {
   const { connection } = navigator as Navigator & {
     connection?: { saveData?: boolean; effectiveType?: string };
@@ -22,7 +26,7 @@ function trailersWelcome(): boolean {
     window.matchMedia("(min-width: 768px)").matches &&
     !window.matchMedia("(prefers-reduced-motion: reduce)").matches &&
     !connection?.saveData &&
-    !/2g|3g/.test(connection?.effectiveType ?? "")
+    !/2g/.test(connection?.effectiveType ?? "")
   );
 }
 
