@@ -1,6 +1,6 @@
 /* eslint-disable @next/next/no-img-element -- pre-sized decorative artwork */
 
-/** Snowy range, drifting mist and firs that the page ends on. */
+/** Snowy range, mist and firs that the page ends on. */
 export function SnowScene() {
   return (
     <div className="snow-scene" aria-hidden="true">

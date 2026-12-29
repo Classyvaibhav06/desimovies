@@ -646,7 +646,7 @@ html.lenis {
   transform: translate(-50%, -50%) scale(1.35);
 }
 
-/* Cold mist drifting along the foot of the hero. */
+/* Cold mist along the foot of the hero. */
 .hero-mist {
   position: absolute;
   inset: auto 0 0;
@@ -661,16 +661,9 @@ html.lenis {
 .hero-mist::before {
   content: "";
   position: absolute;
-  inset: 0 -1400px 0 0; /* one tile wider, so the drift can loop */
+  inset: 0;
   background: url("/winter/fog.webp") 0 bottom / 1400px 100% repeat-x;
   opacity: 0.42;
-  animation: mist-drift 90s linear infinite;
-}
-
-@keyframes mist-drift {
-  to {
-    transform: translate3d(-1400px, 0, 0);
-  }
 }
 
 /* Snow-lit lettering */
@@ -802,57 +795,15 @@ html.lenis {
     );
 }
 
-.snowfall__layer {
+.snowfall__flakes {
   position: absolute;
   inset: 0;
-}
-
-.snowfall__layer--front {
-  z-index: 1;
-}
-
-/* One flake: falls straight down with a wind drift, fading as it lands. */
-.snowflake {
-  position: absolute;
-  top: -40px;
-  width: var(--size);
-  height: var(--size);
-  opacity: var(--o);
-  animation: winter-fall var(--fall) linear var(--delay) infinite;
-  will-change: transform, opacity;
-}
-
-/* The crystal itself sways side to side and spins while it falls. */
-.snowflake::before {
-  content: "";
-  display: block;
   width: 100%;
   height: 100%;
-  background: var(--crystal) center / contain no-repeat;
-  animation: winter-drift var(--drift) ease-in-out var(--delay) infinite
-    alternate;
 }
 
-@keyframes winter-fall {
-  55% {
-    opacity: var(--o);
-  }
-  to {
-    opacity: 0.12;
-    transform: translate3d(var(--wind), calc(100vh + 40px), 0);
-  }
-}
-
-@keyframes winter-drift {
-  0% {
-    transform: translate3d(-9px, 0, 0);
-  }
-  to {
-    transform: translate3d(9px, 0, 0) rotate(var(--turn));
-  }
-}
-
-/* Northern lights: the same curtains twice, swaying against each other.
+/* Northern lights: the same curtains twice, one mirrored. They stand
+   still: moving something this large redraws the whole page on every frame.
    Behind the rows and above the backdrop gradient; the banner covers them, so
    its artwork keeps its own colours. */
 .aurora {
@@ -871,35 +822,11 @@ html.lenis {
   position: absolute;
   inset: -6% -14% 0;
   background: url("/winter/aurora.webp") center top / 100% 100% no-repeat;
-  animation: aurora-sway 34s ease-in-out infinite alternate;
 }
 
 .aurora::after {
   transform: scaleX(-1);
-  opacity: 0.55;
-  animation: aurora-sway-back 47s ease-in-out infinite alternate;
-}
-
-@keyframes aurora-sway {
-  from {
-    transform: translate3d(-4%, 0, 0) skewX(-3deg);
-    opacity: 0.75;
-  }
-  to {
-    transform: translate3d(4%, -3%, 0) skewX(4deg);
-    opacity: 1;
-  }
-}
-
-@keyframes aurora-sway-back {
-  from {
-    transform: translate3d(5%, -2%, 0) scaleX(-1) skewX(3deg);
-    opacity: 0.3;
-  }
-  to {
-    transform: translate3d(-5%, 0, 0) scaleX(-1) skewX(-4deg);
-    opacity: 0.7;
-  }
+  opacity: 0.5;
 }
 
 /* Snow resting on the top edge of a poster. Five shapes, taken in turn. */
@@ -988,12 +915,11 @@ html.lenis {
 
 .snow-scene__mist {
   position: absolute;
-  inset: 30% -1400px 8% 0; /* one tile wider, so the drift can loop */
+  inset: 30% 0 8%;
   background: url("/winter/fog.webp") 0 bottom / 1400px 100% repeat-x;
   opacity: 0.6;
   -webkit-mask-image: linear-gradient(180deg, transparent, #000 55%, #000 75%, transparent);
   mask-image: linear-gradient(180deg, transparent, #000 55%, #000 75%, transparent);
-  animation: mist-drift 110s linear infinite;
 }
 
 /* Melts the foreground snow into the footer. */
@@ -1022,17 +948,4 @@ html.lenis {
 
 .scroll-row--winter .scroll-row__track {
   gap: 10px;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .snowflake {
-    display: none;
-  }
-
-  .hero-mist::before,
-  .snow-scene__mist,
-  .aurora::before,
-  .aurora::after {
-    animation: none;
-  }
 }
