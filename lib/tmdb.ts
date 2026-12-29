@@ -446,7 +446,9 @@ async function fetchCategory({ key, endpoint, mediaType, moreEndpoint }: Categor
   if (key.startsWith("desi-")) return movies.filter((movie) => movie.posterPath);
   if (moreEndpoint) {
     const more = await fetchTmdb(moreEndpoint, mediaType);
-    return [...movies, ...more].filter((movie) => movie.posterPath);
+    // The pages shift while TMDB updates them, so one title can be on both.
+    const unique = new Map([...movies, ...more].map((movie) => [movie.id, movie]));
+    return [...unique.values()].filter((movie) => movie.posterPath);
   }
   return applyFanartFallbackToMovies(movies.slice(0, 16));
 }
