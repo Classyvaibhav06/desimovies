@@ -5,21 +5,6 @@ export const dynamic = "force-dynamic";
 // Hardcoded fallback channels in case the API key is not configured yet
 const FALLBACK_CHANNELS = [
   {
-    channel_id: "54",
-    channel_name: "FIFA 1",
-    logo_url: "https://imgs.search.brave.com/hooCbBTnMa_WTRo1DBU9tdIQu05HX8yXN4j-Ee_hhjI/rs:fit:500:0:1:0/g:ce/aHR0cHM6Ly9tZWRp/YS5nZXR0eWltYWdl/cy5jb20vaWQvMjI4/MDU3NzU0OC9waG90/by9rYW5zYXMtY2l0/eS1taXNzb3VyaS1h/LWdlbmVyYWwtdmll/dy1vZi1maWZhLXdv/cmxkLWN1cC0yMDI2/LXNpZ25hZ2UtYXQt/a2Fuc2FzLWNpdHkt/c3RhZGl1bS1vbi5q/cGc_cz02MTJ4NjEy/Jnc9MCZrPTIwJmM9/dVJ4NUFOeHdxSzhx/QW1lR1RXaUJqMUhS/M1IzSF9Ld1RrMllP/RHl3RW1oUT0",
-  },
-  {
-    channel_id: "768",
-    channel_name: "FIFA 2",
-    logo_url: "https://imgs.search.brave.com/hooCbBTnMa_WTRo1DBU9tdIQu05HX8yXN4j-Ee_hhjI/rs:fit:500:0:1:0/g:ce/aHR0cHM6Ly9tZWRp/YS5nZXR0eWltYWdl/cy5jb20vaWQvMjI4/MDU3NzU0OC9waG90/by9rYW5zYXMtY2l0/eS1taXNzb3VyaS1h/LWdlbmVyYWwtdmll/dy1vZi1maWZhLXdv/cmxkLWN1cC0yMDI2/LXNpZ25hZ2UtYXQt/a2Fuc2FzLWNpdHkt/c3RhZGl1bS1vbi5q/cGc_cz02MTJ4NjEy/Jnc9MCZrPTIwJmM9/dVJ4NUFOeHdxSzhx/QW1lR1RXaUJqMUhS/M1IzSF9Ld1RrMllP/RHl3RW1oUT0",
-  },
-  {
-    channel_id: "350",
-    channel_name: "FIFA 3",
-    logo_url: "https://imgs.search.brave.com/hooCbBTnMa_WTRo1DBU9tdIQu05HX8yXN4j-Ee_hhjI/rs:fit:500:0:1:0/g:ce/aHR0cHM6Ly9tZWRp/YS5nZXR0eWltYWdl/cy5jb20vaWQvMjI4/MDU3NzU0OC9waG90/by9rYW5zYXMtY2l0/eS1taXNzb3VyaS1h/LWdlbmVyYWwtdmll/dy1vZi1maWZhLXdv/cmxkLWN1cC0yMDI2/LXNpZ25hZ2UtYXQt/a2Fuc2FzLWNpdHkt/c3RhZGl1bS1vbi5q/cGc_cz02MTJ4NjEy/Jnc9MCZrPTIwJmM9/dVJ4NUFOeHdxSzhx/QW1lR1RXaUJqMUhS/M1IzSF9Ld1RrMllP/RHl3RW1oUT0",
-  },
-  {
     channel_id: "49",
     channel_name: "Sony Ten 3 HD",
     logo_url: "https://images.unsplash.com/photo-1461896836934-ffe607ba8211?q=80&w=800",
@@ -44,44 +29,23 @@ export async function GET() {
     });
   }
 
-  try {
-    // 1. Fetch Channels List
-    const channelsResponse = await fetch(
-      `https://dlhd.st/daddyapi.php?key=${apiKey}&endpoint=channels`,
-      { next: { revalidate: 60 } } // Cache channels for 60 seconds
+  const load = async (endpoint: string) => {
+    const response = await fetch(
+      `https://dlhd.st/daddyapi.php?key=${apiKey}&endpoint=${endpoint}`,
+      { next: { revalidate: 60 }, signal: AbortSignal.timeout(8000) },
     );
+    return response.ok ? response.json() : null;
+  };
+  const [channelsData, scheduleData] = await Promise.all([
+    load("channels").catch(() => null),
+    load("schedule").catch(() => null),
+  ]);
+  const hasChannels = Array.isArray(channelsData) && channelsData.length > 0;
 
-    let channelsData = [];
-    if (channelsResponse.ok) {
-      channelsData = await channelsResponse.json();
-    }
-
-    // 2. Fetch Schedule List
-    const scheduleResponse = await fetch(
-      `https://dlhd.st/daddyapi.php?key=${apiKey}&endpoint=schedule`,
-      { next: { revalidate: 60 } } // Cache schedule for 60 seconds
-    );
-
-    let scheduleData = {};
-    if (scheduleResponse.ok) {
-      const parsedSchedule = await scheduleResponse.json();
-      if (parsedSchedule.success && parsedSchedule.data) {
-        scheduleData = parsedSchedule.data;
-      }
-    }
-
-    return NextResponse.json({
-      success: true,
-      isFallback: false,
-      channels: Array.isArray(channelsData) ? channelsData : [],
-      schedule: scheduleData
-    });
-
-  } catch (error) {
-    const errorMessage = error instanceof Error ? error.message : "Unknown error";
-    return NextResponse.json(
-      { success: false, error: errorMessage, channels: FALLBACK_CHANNELS, schedule: {} },
-      { status: 500 }
-    );
-  }
+  return NextResponse.json({
+    success: true,
+    isFallback: !hasChannels,
+    channels: hasChannels ? channelsData : FALLBACK_CHANNELS,
+    schedule: (scheduleData?.success && scheduleData.data) || {},
+  });
 }

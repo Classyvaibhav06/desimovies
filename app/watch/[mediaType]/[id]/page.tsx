@@ -1,4 +1,6 @@
+import type { Metadata } from "next";
 import StreamDashboard from "@/components/stream-dashboard";
+import { titleMetadata } from "@/lib/share-metadata";
 import { getCategoryMovies } from "@/lib/tmdb";
 
 const defaultMovieId = 1078605;
@@ -21,6 +23,13 @@ function parseNumber(value: string | undefined, fallback: number) {
   const numberValue = Number(value);
   if (!Number.isFinite(numberValue) || numberValue <= 0) return fallback;
   return numberValue;
+}
+
+export async function generateMetadata({
+  params,
+}: PageProps): Promise<Metadata> {
+  const { mediaType, id } = await params;
+  return titleMetadata(mediaType, id);
 }
 
 export default async function WatchPage({ params, searchParams }: PageProps) {

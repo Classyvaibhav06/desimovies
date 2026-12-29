@@ -4,6 +4,7 @@ import Script from "next/script";
 import { SmoothScrollProvider } from "@/components/smooth-scroll";
 import { AdsterraAds } from "@/components/adsterra";
 import { WinterSnow } from "@/components/winter/snowfall";
+import { SITE_TITLE, SITE_URL } from "@/lib/site";
 import "lenis/dist/lenis.css";
 import "./globals.css";
 
@@ -18,9 +19,21 @@ const bodyFont = Inter({
   variable: "--font-body",
 });
 
+const SITE_DESCRIPTION =
+  "Browse movies, series and anime in one place, from Desi picks to this week's Top 10.";
+
 export const metadata: Metadata = {
-  title: "Desi Movies Stream",
-  description: "TMDB-powered category-wise movie streaming dashboard",
+  metadataBase: new URL(SITE_URL),
+  title: SITE_TITLE,
+  description: SITE_DESCRIPTION,
+  openGraph: {
+    title: SITE_TITLE,
+    description: SITE_DESCRIPTION,
+    siteName: "DesiMovies",
+    type: "website",
+    images: [{ url: "/og.jpg", width: 1200, height: 630, alt: "DesiMovies" }],
+  },
+  twitter: { card: "summary_large_image" },
   verification: {
     // Multiple properties (desimovies.vercel.app + the Worker URL) each get
     // their own token from Search Console; keep them all so both stay verified.

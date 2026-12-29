@@ -1,7 +1,10 @@
+import type { Metadata } from "next";
 import StreamDashboard from "@/components/stream-dashboard";
 import { getCategoryMovies } from "@/lib/tmdb";
 
 const defaultMovieId = 1078605;
+
+export const metadata: Metadata = { alternates: { canonical: "/" } };
 
 export default async function HomePage() {
   try {

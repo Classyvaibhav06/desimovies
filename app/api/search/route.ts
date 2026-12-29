@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import OpenAI from "openai";
+import { searchAnime } from "@/lib/anilist";
 import {
   getFallbackSearchResults,
   getMediaByTmdbIds,
@@ -8,6 +9,7 @@ import {
 } from "@/lib/tmdb";
 import {
   filterCloseMatchResults,
+  normalizeSearchText,
   searchServerCache,
   toSearchTokens,
 } from "@/lib/search-utils";
@@ -115,6 +117,40 @@ async function searchSingleType(
   return useCloseMatchFilter ? filterCloseMatchResults(results, query) : results;
 }
 
+/**
+ * Orders results as: titles that are exactly what was typed, matching anime,
+ * then everything else. An anime TMDB already returned is left out, because
+ * TMDB's version has the full season and episode list.
+ */
+function addAnime(results: SearchResult[], query: string): SearchResult[] {
+  const listed = new Set(results.map((item) => normalizeSearchText(item.title)));
+  const anime = searchAnime(query)
+    .filter((item) => !listed.has(normalizeSearchText(item.title)))
+    .map(
+      (item): SearchResult => ({
+        id: item.anilistId,
+        anilistId: item.anilistId,
+        title: item.title,
+        overview: item.overview,
+        posterPath: item.posterPath,
+        backdropPath: item.backdropPath,
+        releaseDate: item.releaseDate,
+        rating: item.rating,
+        mediaType: "tv",
+        genres: item.genres,
+        episodes: item.episodes,
+      }),
+    );
+  const wanted = normalizeSearchText(query);
+  const isExact = (item: SearchResult) =>
+    wanted !== "" && normalizeSearchText(item.title) === wanted;
+  return [
+    ...results.filter(isExact),
+    ...anime,
+    ...results.filter((item) => !isExact(item)),
+  ];
+}
+
 export async function GET(request: Request) {
   const { searchParams } = new URL(request.url);
   const query = searchParams.get("q")?.trim() ?? "";
@@ -157,6 +193,7 @@ export async function GET(request: Request) {
         (v, i, a) =>
           a.findIndex((t) => t.id === v.id && t.mediaType === v.mediaType) === i
       );
+      combinedResults = addAnime(combinedResults, query);
     }
 
     // Cache results for 5 minutes
@@ -170,7 +207,10 @@ export async function GET(request: Request) {
     );
   } catch {
     const fallbackType = rawType === "tv" ? "tv" : "movie";
-    const fallbackResults = getFallbackSearchResults(query, fallbackType);
+    const fallbackResults = addAnime(
+      getFallbackSearchResults(query, fallbackType),
+      rawType === "movie" ? "" : query,
+    );
     const filteredFallbackResults = useCloseMatchFilter
       ? filterCloseMatchResults(fallbackResults, query)
       : fallbackResults;

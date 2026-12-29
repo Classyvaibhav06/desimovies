@@ -14,6 +14,7 @@
  */
 
 import snapshot from "./anime-snapshot.json";
+import { normalizeSearchText } from "./search-utils";
 
 const ANILIST_API = "https://graphql.anilist.co";
 const SNAPSHOT_FRESH_MS = 24 * 60 * 60 * 1000;
@@ -267,45 +268,35 @@ export async function findAnimeInCatalogue(
   return null;
 }
 
-export async function searchAnime(
-  query: string,
-  perPage = 16,
-): Promise<AnimeSummary[]> {
-  const trimmed = query.trim();
-  if (trimmed.length < 2) return [];
+/**
+ * Finds stored anime by English, Japanese (romaji) or native title. Reads only
+ * the snapshot, so it adds no waiting and works on Cloudflare.
+ */
+export function searchAnime(query: string, limit = 4): AnimeSummary[] {
+  const raw = query.trim();
+  const wanted = normalizeSearchText(raw);
+  const words = wanted.split(" ");
 
-  if (hasFreshSnapshot()) {
-    const needle = trimmed.toLowerCase();
-    const seen = new Set<number>();
-    const matches: AnimeSummary[] = [];
-    for (const kind of ["popular", "trending"] as const) {
-      for (const media of snapshotMedia(kind)) {
-        if (seen.has(media.id)) continue;
-        const title = (
-          media.title?.english?.trim() ||
-          media.title?.romaji?.trim() ||
-          media.title?.native?.trim() ||
-          ""
-        ).toLowerCase();
-        if (title.includes(needle)) {
-          seen.add(media.id);
-          matches.push(toAnimeSummaryFromMedia(media));
-          if (matches.length >= perPage) return matches;
-        }
-      }
+  const rankOf = (media: MediaNode): number | null => {
+    if (raw.length >= 2 && media.title?.native?.includes(raw)) return 0;
+    if (wanted.length < 3) return null;
+    let best: number | null = null;
+    for (const name of [media.title?.english, media.title?.romaji]) {
+      const title = normalizeSearchText(name ?? "");
+      const titleWords = title.split(" ");
+      if (!words.every((w) => titleWords.some((t) => t.startsWith(w)))) continue;
+      const rank = title === wanted ? 0 : title.startsWith(wanted) ? 1 : 2;
+      best = best === null ? rank : Math.min(best, rank);
     }
-    return matches;
-  }
+    return best;
+  };
 
-  const data = await anilistFetch<{ Page: { media: MediaNode[] } }>(
-    `query ($search: String, $perPage: Int) {
-      Page(perPage: $perPage) {
-        media(search: $search, type: ANIME, isAdult: false, sort: SEARCH_MATCH) { ${MEDIA_FIELDS} }
-      }
-    }`,
-    { search: trimmed, perPage },
-  );
-  return (data?.Page?.media ?? []).map(toAnimeSummaryFromMedia);
+  return Array.from(snapshotById().values())
+    .map((media) => ({ media, rank: rankOf(media) }))
+    .filter((item): item is { media: MediaNode; rank: number } => item.rank !== null)
+    .sort((a, b) => a.rank - b.rank)
+    .slice(0, limit)
+    .map(({ media }) => toAnimeSummaryFromMedia(media));
 }
 
 export function getAnimeCatalogueSize(): number {

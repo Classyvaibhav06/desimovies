@@ -13,6 +13,7 @@ import type {
 } from "@/lib/tmdb";
 import { MovieCard, MovieRow, PosterImage } from "@/components/movie-card";
 import { normalizeSearchText } from "@/lib/search-utils";
+import { pageTitle, SITE_TITLE } from "@/lib/site";
 import { useSmoothScroll } from "@/components/smooth-scroll";
 import { backdropUrl, posterUrl } from "@/lib/media-urls";
 import {
@@ -316,78 +317,12 @@ function buildWatchPath(
   return `/watch/${mediaType}/${tmdbId}${query ? `?${query}` : ""}`;
 }
 
-const LIVE_SPORTS_CHANNELS = [
-  {
-    id: "sony-ten-1",
-    title: "FIFA 2026 - Live Stream",
-    category: "Sony Sports Network",
-    status: "LIVE",
-    score: "Live Sports Broadcast",
-    odds: "FIFA 2026  Live HD",
-    backdropPath: "https://imgs.search.brave.com/hooCbBTnMa_WTRo1DBU9tdIQu05HX8yXN4j-Ee_hhjI/rs:fit:500:0:1:0/g:ce/aHR0cHM6Ly9tZWRp/YS5nZXR0eWltYWdl/cy5jb20vaWQvMjI4/MDU3NzU0OC9waG90/by9rYW5zYXMtY2l0/eS1taXNzb3VyaS1h/LWdlbmVyYWwtdmll/dy1vZi1maWZhLXdv/cmxkLWN1cC0yMDI2/LXNpZ25hZ2UtYXQt/a2Fuc2FzLWNpdHkt/c3RhZGl1bS1vbi5q/cGc_cz02MTJ4NjEy/Jnc9MCZrPTIwJmM9/dVJ4NUFOeHdxSzhx/QW1lR1RXaUJqMUhS/M1IzSF9Ld1RrMllP/RHl3RW1oUT0",
-    embedUrl: "https://embedindia.st/embed/wc/2026-07-15/eng-arg/fox-en",
-  },
-  {
-    id: "sony-ten-3",
-    title: "Sony Ten 3 HD - Live Stream",
-    category: "Sony Sports Network",
-    status: "LIVE",
-    score: "Live Sports Broadcast",
-    odds: "Sony Sports Ten 3 Live SD/HD Channel",
-    backdropPath: "https://images.unsplash.com/photo-1461896836934-ffe607ba8211?q=80&w=800",
-    embedUrl: "https://dlhd.st/stream/stream-49.php",
-  },
-  {
-    id: "sports-1",
-    title: "India vs Pakistan - ICC T20 World Cup",
-    category: "Cricket",
-    status: "LIVE",
-    score: "IND 156/4 (17.2) • PAK 152/8 (20.0)",
-    odds: "India needs 15 runs in 16 balls to win",
-    backdropPath: "https://images.unsplash.com/photo-1540747737956-37872404f80f?q=80&w=800",
-    embedUrl: "https://www.youtube.com/embed/dQw4w9WgXcQ",
-  },
-  {
-    id: "sports-2",
-    title: "Real Madrid vs Barcelona - El Clásico",
-    category: "Football",
-    status: "LIVE",
-    score: "RMA 2 - 1 BAR (78')",
-    odds: "Live from Santiago Bernabéu Stadium",
-    backdropPath: "https://images.unsplash.com/photo-1508098682722-e99c43a406b2?q=80&w=800",
-    embedUrl: "https://www.youtube.com/embed/dQw4w9WgXcQ",
-  },
-  {
-    id: "sports-3",
-    title: "Formula 1 Monaco Grand Prix - Main Race",
-    category: "Motorsport",
-    status: "LIVE",
-    score: "Lap 52/78 • Leclerc (P1), Piastri (P2)",
-    odds: "Weather: Dry, 24°C",
-    backdropPath: "https://images.unsplash.com/photo-1568605117036-5fe5e7bab0b7?q=80&w=800",
-    embedUrl: "https://www.youtube.com/embed/dQw4w9WgXcQ",
-  },
-  {
-    id: "sports-4",
-    title: "Wimbledon Men's Final - Carlos Alcaraz vs Jannik Sinner",
-    category: "Tennis",
-    status: "LIVE",
-    score: "Set 4: Alcaraz (2) 6-4, 3-6, 7-6, 4-2 Sinner (1)",
-    odds: "Live from Centre Court",
-    backdropPath: "https://images.unsplash.com/photo-1595435934249-5df7ed86e1c0?q=80&w=800",
-    embedUrl: "https://www.youtube.com/embed/dQw4w9WgXcQ",
-  },
-  {
-    id: "sports-5",
-    title: "NBA Finals - Game 7: Celtics vs Lakers",
-    category: "Basketball",
-    status: "LIVE",
-    score: "BOS 104 - 102 LAL (Q4 0:42)",
-    odds: "Live from TD Garden",
-    backdropPath: "https://images.unsplash.com/photo-1546519638-68e109498ffc?q=80&w=800",
-    embedUrl: "https://www.youtube.com/embed/dQw4w9WgXcQ",
-  }
-];
+/** Shown until the live channel list arrives. */
+const DEFAULT_SPORTS_CHANNEL = {
+  channel_id: "49",
+  channel_name: "Sony Ten 3 HD",
+  logo_url: undefined as string | undefined,
+};
 
 /** Where the viewer left off, or 0 if they barely started. */
 function storedPosition(
@@ -469,23 +404,20 @@ export default function StreamDashboard({
   }, []);
 
   const sportsHero = useMemo(() => {
-    if (sportsChannels.length > 0) {
-      const fifaChan = sportsChannels.find(c => c.channel_name?.toLowerCase().includes("fifa"));
-      const primaryChan = fifaChan || sportsChannels[0];
-      const isFifa = primaryChan.channel_name?.toLowerCase().includes("fifa");
-      return {
-        id: primaryChan.channel_id,
-        title: primaryChan.channel_name,
-        category: "Live TV Channel",
-        status: "LIVE",
-        score: "Broadcasting Now",
-        odds: "Select a channel below to watch live streaming coverage",
-        backdropPath: getLogoUrl(primaryChan.logo_url),
-        embedUrl: isFifa ? "https://embedindia.st/embed/wc/2026-07-15/eng-arg/fox-en" : `https://dlhd.st/stream/stream-${primaryChan.channel_id}.php`
-      };
-    }
-    return LIVE_SPORTS_CHANNELS[0];
+    const channel = sportsChannels[0] ?? DEFAULT_SPORTS_CHANNEL;
+    return {
+      id: channel.channel_id,
+      title: channel.channel_name,
+      category: "Live TV Channel",
+      status: "LIVE",
+      score: "Broadcasting Now",
+      odds: "Select a channel below to watch live streaming coverage",
+      backdropPath: getLogoUrl(channel.logo_url),
+      embedUrl: `https://dlhd.st/stream/stream-${channel.channel_id}.php`,
+    };
   }, [sportsChannels, getLogoUrl]);
+
+  const hasSportsSchedule = Object.keys(sportsSchedule).length > 0;
 
   const [myList, setMyList] = useState<(MovieSummary | SearchResult)[]>([]);
   const [watchHistory, setWatchHistory] = useState<
@@ -939,6 +871,22 @@ export default function StreamDashboard({
     animeSourceMode,
   ]);
 
+  // Name the browser tab after whatever is open.
+  const openTitle = isPlayerOpen
+    ? (selectedSportsChannel ?? selectedMovieDetails)
+    : detailMovie;
+  const openName =
+    openTitle && openTitle.title !== "Loading..."
+      ? pageTitle(openTitle.title, openTitle.releaseDate)
+      : null;
+  useEffect(() => {
+    if (!openName) return;
+    document.title = openName;
+    return () => {
+      document.title = SITE_TITLE;
+    };
+  }, [openName]);
+
   // Season and episode counts for the player
   useEffect(() => {
     if (!isPlayerOpen || selectedSportsChannel) return;
@@ -1002,11 +950,6 @@ export default function StreamDashboard({
   const embedUrl = useMemo(
     () => {
       if (selectedSportsChannel) {
-        // If it's a FIFA stream or has FIFA in the name, use the custom embed India source
-        const name = (selectedSportsChannel.title || selectedSportsChannel.channel_name || "").toLowerCase();
-        if (name.includes("fifa") || selectedSportsChannel.id === "sony-ten-1" || selectedSportsChannel.channel_id === "54" || selectedSportsChannel.channel_id === "768" || selectedSportsChannel.channel_id === "350") {
-          return "https://embedindia.st/embed/wc/2026-07-15/eng-arg/fox-en";
-        }
         // If the channel has a custom non-dlhd embedUrl (like youtube), use it directly
         if (selectedSportsChannel.embedUrl && !selectedSportsChannel.embedUrl.includes("dlhd.st")) {
           return selectedSportsChannel.embedUrl;
@@ -2179,15 +2122,15 @@ export default function StreamDashboard({
                       <Play className="h-[18px] w-[18px] fill-ink-950" />
                       Play
                     </button>
+                    {activeSection !== "sports" && (
                     <button
-                      onClick={() => {
-                        if (activeSection !== "sports") openDetail(heroMovie);
-                      }}
+                      onClick={() => openDetail(heroMovie)}
                       className="flex items-center gap-2.5 rounded-[10px] border border-white/10 bg-white/[0.14] px-6 py-3 text-sm font-semibold text-white backdrop-blur-md transition-all hover:bg-white/[0.22] sm:px-8"
                     >
                       <Info className="h-[18px] w-[18px]" />
                       More info
                     </button>
+                    )}
                   </div>
                 </div>
               </div>
@@ -2292,12 +2235,14 @@ export default function StreamDashboard({
                       </span>
                     </h2>
                     <p className="text-sm text-ink-400">
-                      Watch live events, schedules, and TV channels dynamically
-                      sourced from DaddyLive.
+                      {hasSportsSchedule
+                        ? "Live events, today's schedule and TV channels."
+                        : "Live sports TV channels."}
                     </p>
                   </div>
 
-                  {/* Tabs: Channels vs Schedule */}
+                  {/* Tabs: only worth showing when there is a schedule */}
+                  {hasSportsSchedule && (
                   <div className="flex self-start rounded-full border border-white/[0.06] bg-ink-900 p-1">
                     <button
                       onClick={() => setSportsTab("channels")}
@@ -2320,13 +2265,14 @@ export default function StreamDashboard({
                       Live Schedule
                     </button>
                   </div>
+                  )}
                 </div>
 
                 {isSportsLoading ? (
                   <div className="flex h-64 items-center justify-center">
                     <div className="h-8 w-8 animate-spin rounded-full border-4 border-frost border-t-transparent" />
                   </div>
-                ) : sportsTab === "channels" ? (
+                ) : sportsTab === "channels" || !hasSportsSchedule ? (
                   /* Channels Grid */
                   sportsChannels.length === 0 ? (
                     <div className="text-center py-12 text-ink-300">No channels available at the moment.</div>
@@ -2365,9 +2311,6 @@ export default function StreamDashboard({
                   )
                 ) : (
                   /* Schedule Lists */
-                  Object.keys(sportsSchedule).length === 0 ? (
-                    <div className="text-center py-12 text-ink-300">No live schedule events available today.</div>
-                  ) : (
                     <div className="space-y-8">
                       {Object.keys(sportsSchedule).map((dayKey) => (
                         <div key={dayKey} className="space-y-4">
@@ -2427,7 +2370,6 @@ export default function StreamDashboard({
                         </div>
                       ))}
                     </div>
-                  )
                 )}
               </div>
             )}
@@ -2525,7 +2467,7 @@ export default function StreamDashboard({
               <div className="card-grid grid grid-cols-3 gap-x-3 gap-y-6 sm:grid-cols-4 sm:gap-4 md:grid-cols-6 lg:grid-cols-8">
                 {searchResults.map((movie) => (
                   <MovieCard
-                    key={`${movie.mediaType}-${movie.id}`}
+                    key={titleKey(movie)}
                     movie={movie}
                     onOpen={(item) => {
                       playMovie(item);
