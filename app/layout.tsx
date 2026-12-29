@@ -65,7 +65,7 @@ export default function RootLayout({
         <SmoothScrollProvider>{children}</SmoothScrollProvider>
         {/* Winter update — decorative snowfall above content, below the player */}
         <WinterSnow />
-        {/* Adsterra ads (no-op until a real key is set in lib/ads.ts) */}
+        {/* Adsterra popunder and social bar (see lib/ads.ts) */}
         <AdsterraAds />
         {/* Cloudflare Web Analytics */}
         <Script

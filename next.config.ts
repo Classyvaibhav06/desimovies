@@ -52,9 +52,11 @@ const nextConfig: NextConfig = {
             key: "Content-Security-Policy",
             value: [
               "default-src 'self'",
-              "script-src 'self' 'unsafe-inline' 'unsafe-eval' https://va.vercel-scripts.com https://static.cloudflareinsights.com",
-              "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
-              "font-src 'self' https://fonts.gstatic.com",
+              // Any https script or style: the Adsterra units (lib/ads.ts) load further
+              // files from addresses that change, so they can't be listed.
+              "script-src 'self' 'unsafe-inline' 'unsafe-eval' https:",
+              "style-src 'self' 'unsafe-inline' https:",
+              "font-src 'self' https:",
               "img-src 'self' data: blob: https: https://image.tmdb.org https://assets.fanart.tv https://m.media-amazon.com https://images.unsplash.com https://imgs.search.brave.com https://*.anilist.co",
               "media-src 'self' blob: https:",
               "frame-src 'self' blob: data: https: https://www.vidy.st https://vidy.st https://*.vidy.st https://users.vidy.st https://*.vidsrc.wiki https://vidsrc.wiki https://*.cinesrc.st https://cinesrc.st https://*.vidsrc.su https://vidsrc.su https://*.autoembed.co https://autoembed.co https://vidlink.pro https://*.vidlink.pro https://embed.su https://www.vidking.net https://vidsrc.me https://vidsrc.to https://vidsrc.xyz https://vidsrc-embed.ru https://vidsrc-embed.su https://vidsrcme.su https://vsrc.su https://dlhd.st https://*.dlhd.st https://www.youtube.com https://peachify.pro https://*.peachify.pro",

@@ -12,6 +12,7 @@ import type {
   MovieSummary,
 } from "@/lib/tmdb";
 import { HeroTrailer } from "@/components/hero-trailer";
+import { NativeBanner } from "@/components/adsterra";
 import { SnowControl } from "@/components/winter/snow-control";
 import { SnowScene } from "@/components/winter/snow-scene";
 import {
@@ -2537,11 +2538,11 @@ export default function StreamDashboard({
               </div>
             )}
 
-            {filteredCategories.map((category) => {
+            {filteredCategories.flatMap((category, index) => {
               // Filtered by genre it is no longer the top 10, so no numbers.
               const isTop10 =
                 category.key.startsWith("top-10") && !selectedGenre;
-              return (
+              const row = (
                 <MovieRow
                   key={category.key}
                   title={category.label}
@@ -2555,6 +2556,7 @@ export default function StreamDashboard({
                   isInList={isInMyList}
                 />
               );
+              return index === 2 ? [row, <NativeBanner key="ad" />] : [row];
             })}
           </div>
 

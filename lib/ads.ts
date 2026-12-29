@@ -8,7 +8,7 @@
  * `position` follows Adsterra's placement guidance:
  *   - Popunder    → "head" (before </head>)
  *   - Social Bar  → "body" (before </body>)
- *   - Native Banner → "body", kept in document order so it sits in the flow
+ *   - Native Banner → "inline", shown wherever <NativeBanner /> is placed
  *
  * Set `enabled: false` on any unit to switch it off without deleting the code.
  */
@@ -18,7 +18,7 @@ export type AdUnit = {
   id: string;
   /** Human-readable name for the dashboard/console. */
   name: string;
-  position: "head" | "body";
+  position: "head" | "body" | "inline";
   /** Raw Adsterra snippet, exactly as handed over. */
   code: string;
   enabled: boolean;
@@ -42,7 +42,7 @@ export const AD_UNITS: AdUnit[] = [
   {
     id: "adsterra-native-banner",
     name: "Native Banner",
-    position: "body",
+    position: "inline",
     enabled: true,
     code: `<script async fetchpriority="high" data-cfasync="false" src="https://bancadeltempoidea.org/21/49011cf899a2f4d33a485068d593ebf6"></script>
 <div id="container-49011cf899a2f4d33a485068d593ebf6"></div>`,
