@@ -67,7 +67,7 @@ body::before {
 
 body::after {
   z-index: -1;
-  background: url("/winter/frost.webp") right top / min(1100px, 130vw) auto no-repeat;
+  background: url("/winter/frost.webp") right top / min(1100px, 130vw, 135vh) auto no-repeat;
   opacity: 0.45;
   transform: scaleY(-1);
 }
@@ -293,6 +293,24 @@ html.lenis {
   }
 }
 
+/* In a grid the column sets the width, not the rail sizes above. */
+.card-grid .movie-card {
+  width: 100%;
+  min-width: 0;
+}
+
+.card-grid .movie-card__meta {
+  overflow: hidden;
+  white-space: nowrap;
+}
+
+/* Three-up on phones: room for score and year, so drop the type and its dot. */
+@media (max-width: 639.98px) {
+  .card-grid .movie-card__meta > :nth-last-child(-n + 2) {
+    display: none;
+  }
+}
+
 .movie-card__image {
   position: relative;
   width: 100%;
@@ -327,6 +345,28 @@ html.lenis {
   .movie-card:active .movie-card__image {
     transform: scale(0.97);
   }
+}
+
+/* Stands in for missing artwork (see PosterImage) */
+.poster-fallback {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 14px;
+  text-align: center;
+  background:
+    url("/winter/frost.webp") right top / 260% auto no-repeat,
+    linear-gradient(160deg, var(--ink-800), var(--ink-900) 70%);
+}
+
+.poster-fallback__title {
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1.3;
+  color: var(--ink-100);
+  overflow-wrap: anywhere;
 }
 
 /* Bottom gradient that fades in on hover */
@@ -486,7 +526,7 @@ html.lenis {
 .hero-frost::after {
   position: absolute;
   inset: 0;
-  background: url("/winter/frost.webp") right top / min(1200px, 150vw) auto no-repeat;
+  background: url("/winter/frost.webp") right top / min(1200px, 150vw, 145vh) auto no-repeat;
   pointer-events: none;
 }
 
@@ -497,9 +537,21 @@ html.lenis {
 
 .hero-frost::after {
   content: "";
-  background-size: min(760px, 95vw) auto;
+  background-size: min(760px, 95vw, 80vh) auto;
   transform: scaleX(-1);
   opacity: 0.4;
+}
+
+/* Small windows and phones held sideways: keep frost to the very corners. */
+@media (max-height: 600px), (max-width: 480px) {
+  .hero-frost {
+    opacity: 0.6;
+    background-size: min(560px, 110vw, 100vh) auto;
+  }
+
+  .hero-frost::after {
+    background-size: min(380px, 65vw, 60vh) auto;
+  }
 }
 
 /* Cold mist drifting along the foot of the hero. */

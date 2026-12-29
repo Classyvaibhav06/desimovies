@@ -11,7 +11,7 @@ import type {
   SearchResult,
   MovieSummary,
 } from "@/lib/tmdb";
-import { MovieCard, MovieRow } from "@/components/movie-card";
+import { MovieCard, MovieRow, PosterImage } from "@/components/movie-card";
 import { useSmoothScroll } from "@/components/smooth-scroll";
 import { backdropUrl, posterUrl } from "@/lib/media-urls";
 import {
@@ -28,7 +28,7 @@ import {
   Pause,
   Info,
   Search as SearchIcon,
-  User,
+  Bookmark,
   X,
   ArrowLeft,
   SlidersHorizontal,
@@ -36,8 +36,6 @@ import {
   ShieldOff,
   ChevronRight,
   ChevronLeft,
-  Volume2,
-  VolumeX,
   Loader2,
   Home as HomeIcon,
   Clapperboard,
@@ -432,7 +430,6 @@ export default function StreamDashboard({
   // Ad/redirect guard: sandbox the embed so it can't pop tabs or navigate
   // our page away. Toggleable from the player control bar.
   const [isAdGuardOn, setIsAdGuardOn] = useState(true);
-  const [isMuted, setIsMuted] = useState(true);
   const [activeSection, setActiveSection] = useState<SectionKey>("home");
   const [heroIndex, setHeroIndex] = useState(0);
   const [isHeroPaused, setIsHeroPaused] = useState(false);
@@ -1082,8 +1079,14 @@ export default function StreamDashboard({
     return () => window.clearInterval(timer);
   }, [isHeroPaused, isPlayerOpen, heroList.length, activeSection]);
 
+  function closeSearch() {
+    setSearchQuery("");
+    setIsSearchOpen(false);
+  }
+
   function goToSection(section: SectionKey) {
     setActiveSection(section);
+    closeSearch();
     closePlayer();
     setSelectedGenre(null);
     setIsMobileMenuOpen(false);
@@ -1094,6 +1097,19 @@ export default function StreamDashboard({
       setSelectedCategoryKey(null);
     }
   }
+
+  useEffect(() => {
+    if (!isSearchOpen) return;
+
+    function handleKeyDown(event: KeyboardEvent) {
+      if (event.key !== "Escape") return;
+      setSearchQuery("");
+      setIsSearchOpen(false);
+    }
+
+    document.addEventListener("keydown", handleKeyDown);
+    return () => document.removeEventListener("keydown", handleKeyDown);
+  }, [isSearchOpen]);
 
   useEffect(() => {
     if (!isMoreOpen) return;
@@ -1582,7 +1598,7 @@ export default function StreamDashboard({
                     <input
                       autoFocus
                       type="text"
-                      placeholder="Search titles, genres..."
+                      placeholder="Titles, genres, or TMDB ID"
                       className="w-40 bg-transparent px-2 py-2 text-[13px] text-white placeholder:text-ink-400 focus:outline-none lg:w-52"
                       value={searchQuery}
                       onChange={(e) => handleSearch(e.target.value)}
@@ -1594,7 +1610,7 @@ export default function StreamDashboard({
                     setIsSearchOpen((prev) => !prev);
                     if (isSearchOpen) setSearchQuery("");
                   }}
-                  aria-label="Search"
+                  aria-label={isSearchOpen ? "Close search" : "Search"}
                   className="flex h-9 w-9 items-center justify-center rounded-full text-ink-100 transition-colors hover:bg-white/5 hover:text-white"
                 >
                   {isSearchOpen ? (
@@ -1605,12 +1621,23 @@ export default function StreamDashboard({
                 </button>
               </div>
 
-              {/* Account */}
+              {/* My List */}
               <button
-                aria-label="Account"
-                className="flex h-9 w-9 items-center justify-center rounded-full text-ink-100 transition-colors hover:bg-white/5 hover:text-white"
+                onClick={() => goToSection("my-list")}
+                aria-label={
+                  myList.length > 0 ? `My List, ${myList.length} saved` : "My List"
+                }
+                title="My List"
+                className={`relative flex h-9 w-9 items-center justify-center rounded-full transition-colors ${
+                  activeSection === "my-list"
+                    ? "bg-frost/20 text-white"
+                    : "text-ink-100 hover:bg-white/5 hover:text-white"
+                }`}
               >
-                <User className="h-[18px] w-[18px]" />
+                <Bookmark className="h-[18px] w-[18px]" />
+                {myList.length > 0 && (
+                  <span className="absolute right-1 top-1 h-2 w-2 rounded-full bg-frost" />
+                )}
               </button>
             </div>
 
@@ -1621,7 +1648,7 @@ export default function StreamDashboard({
                   setIsSearchOpen((prev) => !prev);
                   if (isSearchOpen) setSearchQuery("");
                 }}
-                aria-label="Search"
+                aria-label={isSearchOpen ? "Close search" : "Search"}
                 className="flex h-10 w-10 items-center justify-center rounded-full border border-white/10 bg-ink-950/50 text-ink-100 backdrop-blur-xl"
               >
                 {isSearchOpen ? (
@@ -1647,7 +1674,7 @@ export default function StreamDashboard({
             <input
               autoFocus
               type="text"
-              placeholder="Search titles, genres..."
+              placeholder="Titles, genres, or TMDB ID"
               className="w-full rounded-full border border-white/10 bg-ink-950/60 px-4 py-2.5 text-sm text-white placeholder:text-ink-400 backdrop-blur-xl focus:outline-none focus:ring-1 focus:ring-white/20"
               value={searchQuery}
               onChange={(e) => handleSearch(e.target.value)}
@@ -2035,10 +2062,13 @@ export default function StreamDashboard({
               <div className="hero-frost" aria-hidden="true" />
               <div className="hero-mist" aria-hidden="true" />
 
-              <div className="absolute inset-x-0 bottom-0 z-20 px-6 pb-16 md:px-10 md:pb-[14vh] lg:px-14">
+              {/* z-36 lifts the copy over the snowfall (z-35) so flakes pass behind
+                  it. This layer overlaps the first row, so only its content
+                  takes clicks. */}
+              <div className="pointer-events-none absolute inset-x-0 bottom-0 z-[36] px-6 pb-16 md:px-10 md:pb-[14vh] lg:px-14">
                 <div
                   key={`hero-copy-${activeSection === "sports" ? "sports" : heroMovie.id}`}
-                  className="max-w-[560px] animate-banner-text"
+                  className="pointer-events-auto max-w-[560px] animate-banner-text"
                 >
                   {activeSection === "sports" ? (
                     <>
@@ -2131,18 +2161,6 @@ export default function StreamDashboard({
               {/* Carousel controls */}
               {activeSection !== "sports" && heroList.length > 0 && (
                 <div className="absolute bottom-6 right-4 z-20 flex items-center gap-4 sm:bottom-8 sm:right-6 md:right-12 lg:right-14">
-                  <button
-                    onClick={() => setIsMuted(!isMuted)}
-                    aria-label={isMuted ? "Unmute" : "Mute"}
-                    className="hidden h-9 w-9 items-center justify-center rounded-full border border-white/15 bg-ink-950/35 text-white/80 backdrop-blur-md transition-colors hover:border-white/40 hover:text-white sm:flex"
-                  >
-                    {isMuted ? (
-                      <VolumeX className="h-4 w-4" />
-                    ) : (
-                      <Volume2 className="h-4 w-4" />
-                    )}
-                  </button>
-
                   <div className="flex items-center gap-0.5">
                     {heroList.map((movie, index) => (
                       <button
@@ -2191,12 +2209,12 @@ export default function StreamDashboard({
                       className="group relative aspect-video w-[170px] flex-shrink-0 cursor-pointer overflow-hidden rounded-[10px] border border-white/[0.06] bg-ink-900 transition-all duration-300 hover:scale-[1.03] hover:border-white/25 hover:z-40 sm:w-[200px] md:w-[280px]"
                       onClick={() => playMovie(movie)}
                     >
-                      <Image
+                      <PosterImage
                         src={
                           backdropUrl(movie.backdropPath) ||
-                          posterUrl(movie.posterPath)!
+                          posterUrl(movie.posterPath)
                         }
-                        alt={movie.title}
+                        title={movie.title}
                         fill
                         sizes="(max-width: 640px) 170px, (max-width: 768px) 200px, 280px"
                         className="object-cover transition-transform duration-500 group-hover:scale-105"
@@ -2446,44 +2464,11 @@ export default function StreamDashboard({
           data-lenis-prevent
           className="fixed inset-0 z-[60] overflow-y-auto bg-ink-950"
         >
-          {/* Search Header */}
-          <div className="sticky top-0 z-10 flex flex-wrap items-center justify-between gap-3 border-b border-white/[0.06] bg-ink-950/95 px-6 py-4 backdrop-blur-xl md:px-10 lg:px-14">
-            <div className="flex w-full items-center gap-3 sm:w-auto sm:gap-8">
-              <button
-                className="cursor-pointer font-[var(--font-heading)] text-3xl leading-none tracking-tighter text-brand"
-                onClick={() => setSearchQuery("")}
-              >
-                D
-              </button>
-              <div className="flex min-w-0 flex-1 items-center gap-2 rounded-full border border-white/10 bg-ink-900 px-4 py-2 transition-colors focus-within:border-white/30 sm:w-72 md:w-96">
-                <SearchIcon className="h-4 w-4 text-ink-400" />
-                <input
-                  type="text"
-                  placeholder="Titles, genres, or TMDB ID"
-                  className="w-full bg-transparent text-sm text-ink-100 outline-none placeholder:text-ink-400"
-                  value={searchQuery}
-                  onChange={(e) => handleSearch(e.target.value)}
-                  autoFocus
-                />
-                <button
-                  aria-label="Close search"
-                  onClick={() => setSearchQuery("")}
-                  className="text-ink-400 transition-colors hover:text-ink-100"
-                >
-                  <X className="h-4 w-4" />
-                </button>
-              </div>
-            </div>
-            <button
-              onClick={() => setSearchQuery("")}
-              className="ml-auto flex items-center gap-2 text-ink-100 transition-colors hover:text-white"
-            >
-              <span className="hidden text-sm font-medium md:inline">Close</span>
-              <X className="h-5 w-5" />
-            </button>
-          </div>
+          {/* The navbar above holds the only search box; this shades results
+              as they scroll beneath it. */}
+          <div className="pointer-events-none sticky top-0 z-10 h-32 bg-gradient-to-b from-ink-950 via-ink-950/90 to-transparent md:h-24" />
 
-          <div className="px-6 pb-20 pt-8 md:px-10 lg:px-14">
+          <div className="px-6 pb-20 pt-2 md:px-10 lg:px-14">
             <h2 className="mb-6 text-[22px] font-semibold tracking-[-0.33px] text-ink-100">
               Showing results for{" "}
               <span className="text-ink-300">&quot;{searchQuery}&quot;</span>
@@ -2497,14 +2482,14 @@ export default function StreamDashboard({
                 </p>
               </div>
             ) : searchResults.length > 0 ? (
-              <div className="grid grid-cols-3 gap-x-3 gap-y-6 sm:grid-cols-4 sm:gap-4 md:grid-cols-6 lg:grid-cols-8">
+              <div className="card-grid grid grid-cols-3 gap-x-3 gap-y-6 sm:grid-cols-4 sm:gap-4 md:grid-cols-6 lg:grid-cols-8">
                 {searchResults.map((movie) => (
                   <MovieCard
                     key={`${movie.mediaType}-${movie.id}`}
                     movie={movie}
                     onOpen={(item) => {
                       playMovie(item);
-                      setSearchQuery("");
+                      closeSearch();
                     }}
                   />
                 ))}
@@ -2769,7 +2754,7 @@ export default function StreamDashboard({
                   <h3 className="text-[22px] font-semibold tracking-[-0.33px] text-ink-100">
                     More Like This
                   </h3>
-                  <div className="grid grid-cols-3 gap-3 sm:grid-cols-4 sm:gap-4">
+                  <div className="card-grid grid grid-cols-3 gap-3 sm:grid-cols-4 sm:gap-4">
                     {detailData.similar.slice(0, 8).map((item) => (
                       <MovieCard
                         key={`${item.mediaType}-${item.id}`}

@@ -1,6 +1,6 @@
 "use client";
 
-import Image from "next/image";
+import Image, { type ImageProps } from "next/image";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ChevronLeft, ChevronRight, Check, Plus } from "lucide-react";
 import { backdropUrl, posterUrl } from "@/lib/media-urls";
@@ -15,6 +15,49 @@ export type RailItem = {
   rating: number;
   mediaType: "movie" | "tv";
 };
+
+/**
+ * Artwork that never shows the browser's broken-image icon: a frosted card
+ * with the title sits underneath and stays visible if the picture is missing
+ * or fails to load.
+ */
+export function PosterImage({
+  src,
+  title,
+  ...props
+}: Omit<ImageProps, "src" | "alt" | "onError" | "ref"> & {
+  src: string | null | undefined;
+  title: string;
+}) {
+  const [failedSrc, setFailedSrc] = useState<string | null>(null);
+
+  // The picture may already have failed before React attached onError.
+  const checkEarlyFailure = useCallback(
+    (img: HTMLImageElement | null) => {
+      if (src && img?.complete && img.naturalWidth === 0) setFailedSrc(src);
+    },
+    [src],
+  );
+
+  const showImage = Boolean(src) && failedSrc !== src;
+
+  return (
+    <>
+      <span className="poster-fallback" aria-hidden={showImage}>
+        <span className="poster-fallback__title">{title}</span>
+      </span>
+      {src && showImage && (
+        <Image
+          {...props}
+          ref={checkEarlyFailure}
+          src={src}
+          alt={title}
+          onError={() => setFailedSrc(src)}
+        />
+      )}
+    </>
+  );
+}
 
 type MovieCardProps<T extends RailItem> = {
   movie: T;
@@ -40,22 +83,14 @@ export function MovieCard<T extends RailItem>({
   return (
     <div className="movie-card group/card">
       <div className="movie-card__image">
-        {image ? (
-          <Image
-            src={image}
-            alt={movie.title}
-            fill
-            sizes="(max-width: 640px) 36vw, (max-width: 1024px) 22vw, 15vw"
-            className="movie-card__poster"
-            unoptimized={isLocalAsset}
-          />
-        ) : (
-          <div className="absolute inset-0 flex items-center justify-center bg-ink-900 p-3 text-center">
-            <p className="text-[11px] font-semibold uppercase leading-tight text-ink-400">
-              {movie.title}
-            </p>
-          </div>
-        )}
+        <PosterImage
+          src={image}
+          title={movie.title}
+          fill
+          sizes="(max-width: 640px) 36vw, (max-width: 1024px) 22vw, 15vw"
+          className="movie-card__poster"
+          unoptimized={isLocalAsset}
+        />
 
         <div className="movie-card__filter" />
 

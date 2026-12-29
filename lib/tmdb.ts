@@ -1,5 +1,11 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import {
+  readCatalogue,
+  runInBackground,
+  writeCatalogue,
+  type CachedCatalogue,
+} from "@/lib/catalogue-cache";
+import {
   buildSearchVariants,
   scoreSearchResult,
 } from "./search-utils";
@@ -392,18 +398,53 @@ async function fetchTmdb(endpoint: string, mediaType: "movie" | "tv"): Promise<M
   return applyFanartFallbackToMovies(movies);
 }
 
-const CATEGORY_CACHE_TTL_MS = 5 * 60 * 1000;
-let categoryCache: { at: number; data: CategoryWithMovies[] } | null = null;
+/** How long one Worker instance reuses its own copy before asking KV. */
+const CATEGORY_MEMORY_TTL_MS = 5 * 60 * 1000;
+/** Past this age visitors still get the copy at once; it refreshes behind them. */
+const CATEGORY_FRESH_MS = 30 * 60 * 1000;
+/** Retry soon after a failed load instead of sitting on fallback picks. */
+const CATEGORY_RETRY_MS = 30 * 1000;
+
+let categoryCache: { until: number; data: CategoryWithMovies[] } | null = null;
+// A timestamp, not a shared promise: Workers forbid one request from awaiting
+// I/O that another request started.
+let refreshStartedAt = 0;
+
+async function refreshCategories(): Promise<CategoryWithMovies[]> {
+  const { categories, complete } = await loadCategoryMovies();
+  const now = Date.now();
+
+  if (complete) {
+    categoryCache = { until: now + CATEGORY_MEMORY_TTL_MS, data: categories };
+    await writeCatalogue({ at: now, data: categories });
+  } else if (!categoryCache || categoryCache.until <= now) {
+    // Never share fallback picks, and never let them replace real data.
+    const data = categoryCache?.data ?? categories;
+    categoryCache = { until: now + CATEGORY_RETRY_MS, data };
+    return data;
+  }
+  return categoryCache.data;
+}
 
 export async function getCategoryMovies(): Promise<CategoryWithMovies[]> {
-  // Serve the catalogue from memory so page transitions stay instant
-  if (categoryCache && Date.now() - categoryCache.at < CATEGORY_CACHE_TTL_MS) {
-    return categoryCache.data;
-  }
+  const now = Date.now();
+  if (categoryCache && now < categoryCache.until) return categoryCache.data;
 
-  const categories = await loadCategoryMovies();
-  categoryCache = { at: Date.now(), data: categories };
-  return categories;
+  const cached: CachedCatalogue<CategoryWithMovies[]> | null =
+    await readCatalogue();
+  if (!cached) return refreshCategories();
+
+  const isFresh = now - cached.at < CATEGORY_FRESH_MS;
+  categoryCache = {
+    until: now + (isFresh ? CATEGORY_MEMORY_TTL_MS : CATEGORY_RETRY_MS),
+    data: cached.data,
+  };
+
+  if (!isFresh && now - refreshStartedAt > CATEGORY_RETRY_MS) {
+    refreshStartedAt = now;
+    runInBackground(refreshCategories);
+  }
+  return cached.data;
 }
 
 /**
@@ -447,7 +488,12 @@ async function fetchChristmasMovies(): Promise<MovieSummary[]> {
   return results;
 }
 
-async function loadCategoryMovies(): Promise<CategoryWithMovies[]> {
+async function loadCategoryMovies(): Promise<{
+  categories: CategoryWithMovies[];
+  /** False when any TMDB row had to use fallback picks. */
+  complete: boolean;
+}> {
+  let complete = true;
   const seenMovieIds = new Set<number>();
   const seenTvIds = new Set<number>();
 
@@ -458,6 +504,7 @@ async function loadCategoryMovies(): Promise<CategoryWithMovies[]> {
   const rawCategories = await Promise.all(CATEGORY_CONFIGS.map(async (category) => {
     try {
       const movies = await fetchTmdb(category.endpoint, category.mediaType);
+      if (movies.length === 0) complete = false;
       return {
         key: category.key,
         label: category.label,
@@ -465,6 +512,7 @@ async function loadCategoryMovies(): Promise<CategoryWithMovies[]> {
         movies: movies.length > 0 ? movies : getFallbackMovies(category.key, category.mediaType)
       };
     } catch {
+      complete = false;
       return {
         key: category.key,
         label: category.label,
@@ -504,7 +552,7 @@ async function loadCategoryMovies(): Promise<CategoryWithMovies[]> {
   }
 
   // Filter out duplicates across categories so every row showcases unique recommendations
-  return rawCategories.map((category) => {
+  const categories = rawCategories.map((category) => {
     const seenSet = category.mediaType === "tv" ? seenTvIds : seenMovieIds;
     let filteredMovies = category.movies.filter((m) => !seenSet.has(m.id));
 
@@ -524,6 +572,8 @@ async function loadCategoryMovies(): Promise<CategoryWithMovies[]> {
       movies: finalMovies
     };
   });
+
+  return { categories, complete };
 }
 
 type TmdbSearchResponse = {
