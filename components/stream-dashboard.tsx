@@ -15,6 +15,19 @@ import { MovieCard, MovieRow, PosterImage } from "@/components/movie-card";
 import { useSmoothScroll } from "@/components/smooth-scroll";
 import { backdropUrl, posterUrl } from "@/lib/media-urls";
 import {
+  fetchSeason,
+  getLoadedDetails,
+  getSeed,
+  loadTitleDetails,
+  parseTitlePath,
+  rememberSeed,
+  titleKey,
+  titlePath,
+  type TitleDetails,
+  type TitleSeed,
+  type TitleTarget,
+} from "@/lib/title-details";
+import {
   buildVidyAnimeUrl,
   buildVidyUrl,
   isVidyOrigin,
@@ -51,7 +64,7 @@ type StreamDashboardProps = {
   categories: CategoryWithMovies[];
   fallbackMovieId: number;
   initialPlayback?: InitialPlayback;
-  initialDetail?: InitialDetail;
+  initialDetail?: TitleTarget;
 };
 
 type MediaType = "movie" | "tv";
@@ -115,13 +128,6 @@ type InitialPlayback = {
   anilistId?: number;
   /** Which provider to use for anime: TMDB id (default) or AniList. */
   animeMode?: "tmdb" | "anilist";
-};
-
-type InitialDetail = {
-  id: number;
-  mediaType: MediaType;
-  /** AniList id for anime titles. */
-  anilistId?: number;
 };
 
 /**
@@ -319,10 +325,6 @@ function buildWatchPath(
   return `/watch/${mediaType}/${tmdbId}${query ? `?${query}` : ""}`;
 }
 
-function buildTitlePath(mediaType: MediaType, tmdbId: number): string {
-  return `/title/${mediaType}/${tmdbId}`;
-}
-
 const LIVE_SPORTS_CHANNELS = [
   {
     id: "sony-ten-1",
@@ -408,7 +410,6 @@ export default function StreamDashboard({
   const pathname = usePathname();
   const { scrollToTop } = useSmoothScroll();
   const isWatchRoute = pathname?.startsWith("/watch/") ?? false;
-  const isTitleRoute = pathname?.startsWith("/title/") ?? false;
   const [showIntroPopup, setShowIntroPopup] = useState(true);
   const [selectedMediaType, setSelectedMediaType] = useState<MediaType>(
     initialPlayback?.mediaType ?? "movie",
@@ -476,14 +477,12 @@ export default function StreamDashboard({
     (MovieSummary | SearchResult)[]
   >([]);
   const [language, setLanguage] = useState("en-US");
-  const [detailMovie, setDetailMovie] = useState<
-    MovieSummary | SearchResult | null
-  >(null);
-  const [detailData, setDetailData] = useState<
-    (SearchResult & { similar?: SearchResult[]; seasonDetails?: any[] }) | null
-  >(null);
+  const [detailMovie, setDetailMovie] = useState<TitleSeed | null>(null);
+  const [detailData, setDetailData] = useState<TitleDetails | null>(null);
   const [isLoadingDetail, setIsLoadingDetail] = useState(false);
   const [detailSeason, setDetailSeason] = useState(1);
+  /** The title and season on show, so late responses for others are ignored. */
+  const openDetailRef = useRef<{ key: string; season: number } | null>(null);
   const [selectedGenre, setSelectedGenre] = useState<string | null>(null);
   const [selectedSource, setSelectedSource] = useState<string>(
     initialPlayback?.sourceId ?? "vidy",
@@ -756,129 +755,87 @@ export default function StreamDashboard({
     };
   }, [selectedAnilistId, animeTmdbFallbackForSelection]);
 
-  useEffect(() => {
-    if (!initialDetail) return;
-    const detail = initialDetail;
-    let isActive = true;
+  /**
+   * Shows the preview immediately from what the card already knows, then fills
+   * in genres, episodes and similar titles when they arrive.
+   */
+  const showDetail = useCallback((target: TitleTarget, seed?: TitleSeed) => {
+    const opened = { key: titleKey(target), season: 1 };
+    openDetailRef.current = opened;
+    const isCurrent = () => openDetailRef.current === opened;
 
-    const placeholder: SearchResult = {
-      id: detail.id,
+    const known = getLoadedDetails(opened.key);
+    const placeholder: TitleDetails = {
+      id: target.id,
       title: "Loading...",
       overview: "",
       posterPath: null,
       backdropPath: null,
       releaseDate: "",
       rating: 0,
-      mediaType: detail.mediaType,
+      mediaType: target.mediaType,
+      anilistId: target.anilistId,
     };
 
-    setDetailMovie(placeholder);
-    setDetailData(null);
+    setDetailMovie(known ?? seed ?? placeholder);
+    setDetailData(known ?? null);
     setDetailSeason(1);
-    setIsLoadingDetail(true);
+    setIsLoadingDetail(!known && !seed);
+    if (known) return;
 
     // Safety net: never trap the modal behind the spinner
-    const loadingTimeout = window.setTimeout(() => {
-      if (isActive) setIsLoadingDetail(false);
+    window.setTimeout(() => {
+      if (isCurrent()) setIsLoadingDetail(false);
     }, 6000);
 
-    async function fetchInitialDetail() {
-      // Anime are keyed by AniList — TMDB would return the wrong title
-      const animeId =
-        detail.anilistId ??
-        categories
-          .flatMap((category) => category.movies)
-          .find(
-            (movie) =>
-              movie.id === detail.id && typeof movie.anilistId === "number",
-          )?.anilistId;
+    loadTitleDetails(target, seed, (details) => {
+      if (!isCurrent()) return;
+      setDetailMovie(details);
+      setDetailData(details);
+      setIsLoadingDetail(false);
+    }).catch(() => {
+      if (!isCurrent()) return;
+      // Keep whatever the card knew; Play still works without the extras.
+      const base = seed ?? { ...placeholder, title: "Title unavailable" };
+      setDetailMovie(base);
+      setDetailData({ ...base, seasonDetails: [] });
+      setIsLoadingDetail(false);
+    });
+  }, []);
 
-      if (animeId) {
-        try {
-          const res = await fetch(`/api/anime/${animeId}`);
-          if (res.ok) {
-            const data = await res.json();
-            if (!isActive) return;
-            setDetailMovie(data);
-            setDetailData(data);
-            setIsLoadingDetail(false);
-            return;
-          }
-        } catch {
-          /* fall through to the catalogue copy */
-        }
+  const hideDetail = useCallback(() => {
+    openDetailRef.current = null;
+    setDetailMovie(null);
+    setDetailData(null);
+    setIsLoadingDetail(false);
+  }, []);
 
-        const animeEntry = categories
-          .flatMap((category) => category.movies)
-          .find(
-            (movie) =>
-              movie.id === detail.id && typeof movie.anilistId === "number",
-          );
+  // Follow the address bar: shared links, refresh, and back/forward.
+  useEffect(() => {
+    let target = parseTitlePath(window.location.pathname);
+    if (!target) {
+      if (openDetailRef.current) hideDetail();
+      return;
+    }
+    if (openDetailRef.current?.key === titleKey(target)) return;
 
-        if (animeEntry) {
-          const anime = animeEntry as MovieSummary;
-          const animeResult: SearchResult = {
-            id: anime.id,
-            title: anime.title,
-            overview: anime.overview,
-            posterPath: anime.posterPath,
-            backdropPath: anime.backdropPath,
-            releaseDate: anime.releaseDate,
-            rating: anime.rating,
-            mediaType: "tv",
-            genres: [],
-            numberOfSeasons: 1,
-            seasons: [],
-            tagline: anime.format ?? "",
-            anilistId: anime.anilistId,
-            episodes: anime.episodes,
-          };
-          if (!isActive) return;
-          setDetailMovie(animeResult);
-          setDetailData(animeResult);
-          setIsLoadingDetail(false);
-          return;
-        }
+    const catalogue = categories.flatMap((category) => category.movies);
+    const wanted = titleKey(target);
+    let seed =
+      getSeed(wanted) ?? catalogue.find((movie) => titleKey(movie) === wanted);
 
-        // Nothing resolved — still release the spinner so Play stays usable
-        if (!isActive) return;
-        setIsLoadingDetail(false);
-        setDetailMovie({
-          id: detail.id,
-          title: "Title unavailable",
-          overview: "",
-          posterPath: null,
-          backdropPath: null,
-          releaseDate: "",
-          rating: 0,
-          mediaType: detail.mediaType,
-          anilistId: animeId,
-        });
-      }
-
-      try {
-        const res = await fetch(
-          `/api/movies/details?id=${detail.id}&type=${detail.mediaType}&season=1`,
-        );
-        if (!res.ok) return;
-        const data = await res.json();
-        if (!isActive) return;
-        setDetailMovie(data);
-        setDetailData(data);
-      } catch {
-        /* fall back to placeholder */
-      } finally {
-        if (isActive) setIsLoadingDetail(false);
+    // Old shared links used /title/tv/<AniList id> for anime.
+    if (!seed && initialDetail && !target.anilistId) {
+      const { id } = target;
+      const anime = catalogue.find((movie) => movie.anilistId === id);
+      if (anime) {
+        seed = anime;
+        target = { id, mediaType: "tv", anilistId: id };
       }
     }
 
-    fetchInitialDetail();
-
-    return () => {
-      isActive = false;
-      window.clearTimeout(loadingTimeout);
-    };
-  }, [initialDetail]);
+    showDetail(target, seed);
+  }, [pathname, categories, initialDetail, showDetail, hideDetail]);
 
   useEffect(() => {
     if (!isWatchRoute || !isPlayerOpen) return;
@@ -1248,9 +1205,10 @@ export default function StreamDashboard({
 
   // eslint-disable-next-line @typescript-eslint/no-unused-vars
   function closeDetail() {
-    setDetailMovie(null);
-    setDetailData(null);
-    if (isTitleRoute) router.push("/");
+    hideDetail();
+    if (window.location.pathname.startsWith("/title/")) {
+      window.history.pushState(null, "", "/");
+    }
   }
 
   async function playMovie(
@@ -1301,7 +1259,7 @@ export default function StreamDashboard({
     if (anilistId && typeof (movie as any)?.episodes === "number") {
       setAnimeEpisodeCount((movie as any).episodes);
     }
-    setDetailMovie(null);
+    hideDetail();
     scrollToTop();
 
     // Resume where the viewer left off (Vidy posts the position to us)
@@ -1331,37 +1289,38 @@ export default function StreamDashboard({
     );
   }
 
-  function openDetail(movie: MovieSummary | SearchResult) {
-    const anilistId =
-      "anilistId" in movie && typeof movie.anilistId === "number"
-        ? movie.anilistId
-        : undefined;
-    // Anime have their own route so TMDB/AniList ids never collide
-    router.push(
-      anilistId ? `/title/anime/${anilistId}` : buildTitlePath(movie.mediaType, movie.id),
-    );
+  function openDetail(movie: TitleSeed) {
+    rememberSeed(movie);
+    showDetail(movie, movie);
+
+    const path = titlePath(movie);
+    // Changing only the address keeps the page in place. A router.push would
+    // make the server rebuild the whole page before anything could appear.
+    // The player has to be torn down, so there it is still a real navigation.
+    if (isWatchRoute) router.push(path);
+    else window.history.pushState(null, "", path);
   }
 
-  useEffect(() => {
-    async function fetchNewSeason() {
-      if (!detailMovie || detailMovie.mediaType !== "tv" || !detailSeason)
-        return;
-      try {
-        const res = await fetch(
-          `/api/movies/details?id=${detailMovie.id}&type=tv&season=${detailSeason}`,
-        );
-        if (res.ok) {
-          const data = await res.json();
-          setDetailData((prev) =>
-            prev ? { ...prev, seasonDetails: data.seasonDetails } : null,
-          );
-        }
-      } catch (e) {
-        console.error(e);
-      }
-    }
-    fetchNewSeason();
-  }, [detailSeason, detailMovie]);
+  async function changeDetailSeason(season: number) {
+    const opened = openDetailRef.current;
+    if (!opened || !detailMovie) return;
+    opened.season = season;
+    setDetailSeason(season);
+    setDetailData((prev) => prev && { ...prev, seasonDetails: undefined });
+
+    const episodes = await fetchSeason(detailMovie.id, season).catch(() => []);
+    if (openDetailRef.current !== opened || opened.season !== season) return;
+    setDetailData((prev) => prev && { ...prev, seasonDetails: episodes });
+  }
+
+  /** Genre names from the full details, or from the card until they load. */
+  const detailGenres = useMemo<string[]>(() => {
+    const names = detailData?.genres;
+    if (names?.length) return names;
+    const ids =
+      detailMovie && "genreIds" in detailMovie ? detailMovie.genreIds ?? [] : [];
+    return ids.map((id) => GENRE_NAMES[id]).filter(Boolean);
+  }, [detailData, detailMovie]);
 
   const filteredCategories = useMemo(() => {
     let base = categories;
@@ -2513,7 +2472,7 @@ export default function StreamDashboard({
       {/* Detail Modal */}
       {detailMovie && (
         <div
-          className="fixed inset-0 z-[70] flex items-center justify-center p-2 sm:p-4 md:p-8"
+          className="fixed inset-0 z-[105] flex items-center justify-center p-2 sm:p-4 md:p-8"
           onClick={closeDetail}
         >
           {/* Backdrop blur */}
@@ -2521,12 +2480,24 @@ export default function StreamDashboard({
 
           {/* Modal Card */}
           <div
+            key={`${detailMovie.mediaType}-${detailMovie.id}`}
             data-lenis-prevent
             className="relative z-10 max-h-[92vh] w-full max-w-[860px] overflow-y-auto rounded-2xl border border-white/[0.06] bg-ink-900 shadow-[0_40px_120px_rgba(0,0,0,0.85)]"
             onClick={(e) => e.stopPropagation()}
           >
             {/* Backdrop image header */}
-            <div className="relative h-52 w-full sm:h-64 md:h-80">
+            <div className="relative h-52 w-full overflow-hidden sm:h-64 md:h-80">
+              {/* The card's poster is already downloaded: show it, blurred,
+                  until the wide picture arrives. */}
+              {posterUrl(detailMovie.posterPath) && (
+                <div
+                  aria-hidden="true"
+                  className="absolute inset-0 scale-110 bg-cover bg-center opacity-60 blur-xl"
+                  style={{
+                    backgroundImage: `url("${posterUrl(detailMovie.posterPath)}")`,
+                  }}
+                />
+              )}
               {backdropUrl((detailData ?? detailMovie).backdropPath) ||
                 posterUrl((detailData ?? detailMovie).posterPath) ? (
                 <Image
@@ -2601,7 +2572,7 @@ export default function StreamDashboard({
                     <span className="rounded border border-white/15 px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-ink-300">
                       {detailMovie.mediaType === "tv" ? "Series" : "Movie"}
                     </span>
-                    {(detailData as any)?.genres?.slice(0, 3).map((g: any) => (
+                    {detailGenres.slice(0, 3).map((g) => (
                       <span key={g} className="font-medium text-ink-300">
                         {g}
                       </span>
@@ -2647,8 +2618,7 @@ export default function StreamDashboard({
                   <div>
                     <span className="text-ink-400">Genres: </span>
                     <span className="text-ink-300">
-                      {(detailData as SearchResult)?.genres?.join(", ") ||
-                        "N/A"}
+                      {detailGenres.join(", ") || (detailData ? "N/A" : "Loading…")}
                     </span>
                   </div>
                   {(detailData as SearchResult)?.tagline && (
@@ -2671,7 +2641,9 @@ export default function StreamDashboard({
                     </h3>
                     <select
                       value={detailSeason}
-                      onChange={(e) => setDetailSeason(Number(e.target.value))}
+                      onChange={(e) =>
+                        void changeDetailSeason(Number(e.target.value))
+                      }
                       className="cursor-pointer rounded-lg border border-white/10 bg-ink-850 px-3 py-1.5 text-sm text-ink-100 outline-none transition-colors focus:border-white/40"
                     >
                       {Array.from(
@@ -2692,7 +2664,12 @@ export default function StreamDashboard({
 
                   <div className="space-y-2">
                     {detailData?.seasonDetails ? (
-                      detailData.seasonDetails.map((ep: any) => (
+                      detailData.seasonDetails.length === 0 ? (
+                        <p className="py-4 text-sm text-ink-400">
+                          The episode list isn&apos;t available right now.
+                        </p>
+                      ) : (
+                      detailData.seasonDetails.map((ep) => (
                         <div
                           key={ep.id}
                           className="group/ep flex cursor-pointer flex-col items-start gap-3 rounded-xl border border-transparent p-3 transition-colors hover:border-white/[0.06] hover:bg-ink-850 sm:flex-row sm:items-center sm:gap-4 sm:p-4"
@@ -2730,10 +2707,11 @@ export default function StreamDashboard({
                             </p>
                           </div>
                           <div className="whitespace-nowrap text-xs font-medium text-ink-400">
-                            {ep.runtime} min
+                            {ep.runtime ? `${ep.runtime} min` : null}
                           </div>
                         </div>
                       ))
+                      )
                     ) : (
                       <div className="flex flex-col gap-3">
                         {[1, 2, 3].map((i) => (

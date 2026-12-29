@@ -12,18 +12,14 @@ export async function GET(request: Request) {
   }
 
   try {
-    const [results, similar] = await Promise.all([
+    const [results, similar, seasonDetails] = await Promise.all([
       getMediaByTmdbIds([Number(id)], type),
-      getSimilarMedia(type, Number(id))
+      getSimilarMedia(type, Number(id)),
+      type === "tv" && season ? getSeasonDetails(Number(id), Number(season)) : null
     ]);
 
     if (results.length === 0) {
       return NextResponse.json({ error: "Media not found" }, { status: 404 });
-    }
-
-    let seasonDetails = null;
-    if (type === "tv" && season) {
-      seasonDetails = await getSeasonDetails(Number(id), Number(season));
     }
 
     return NextResponse.json({
