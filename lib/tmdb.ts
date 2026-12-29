@@ -96,22 +96,58 @@ const fanartPosterCache = new Map<number, string | null>();
 const fanartTvPosterCache = new Map<number, string | null>();
 const tmdbTvdbIdCache = new Map<number, number | null>();
 
-const CATEGORY_CONFIGS: Array<{ key: string; label: string; endpoint: string; mediaType: "movie" | "tv" }> = [
+type CategoryConfig = {
+  key: string;
+  label: string;
+  /** `{today}` becomes the current date. */
+  endpoint: string;
+  mediaType: "movie" | "tv";
+};
+
+/**
+ * Popular, already released films in one Indian language. The minimum vote
+ * count drops listings nobody has seen, which otherwise fill these rows.
+ */
+function indianFilms(key: string, label: string, language: string, votes: number): CategoryConfig {
+  return {
+    key,
+    label,
+    endpoint:
+      `/discover/movie?with_origin_country=IN&with_original_language=${language}` +
+      `&vote_count.gte=${votes}&primary_release_date.lte={today}&sort_by=popularity.desc`,
+    mediaType: "movie",
+  };
+}
+
+/** Rows whose key starts with "desi-" also lead the banners. */
+const CATEGORY_CONFIGS: CategoryConfig[] = [
   { key: "trending", label: "Trending Now", endpoint: "/trending/all/day", mediaType: "movie" },
-  { key: "popular-movies", label: "Popular Movies", endpoint: "/movie/popular?page=1", mediaType: "movie" },
-  { key: "top-10-movies", label: "Top 10 Movies Today", endpoint: "/trending/movie/week", mediaType: "movie" },
-  { key: "top-rated", label: "Top Rated Movies", endpoint: "/movie/top_rated?page=1", mediaType: "movie" },
-  { key: "popular-tv", label: "Popular TV Shows", endpoint: "/tv/popular?page=1", mediaType: "tv" },
-  { key: "top-10-tv", label: "Top 10 TV Shows Today", endpoint: "/trending/tv/week", mediaType: "tv" },
-  { key: "new-movies", label: "New on desimaovies", endpoint: "/movie/now_playing?page=1", mediaType: "movie" },
-  { key: "new-tv", label: "New TV Series", endpoint: "/tv/on_the_air?page=1", mediaType: "tv" },
-  { key: "upcoming", label: "Coming Soon", endpoint: "/movie/upcoming?page=2", mediaType: "movie" },
   {
     key: "desi-picks",
     label: "Desi Picks",
-    endpoint: "/discover/movie?with_origin_country=IN&sort_by=popularity.desc",
+    endpoint: "/discover/movie?with_origin_country=IN&vote_count.gte=10&primary_release_date.lte={today}&sort_by=popularity.desc",
     mediaType: "movie"
-  }
+  },
+  { key: "top-10-movies", label: "Top 10 Movies Today", endpoint: "/trending/movie/day", mediaType: "movie" },
+  indianFilms("desi-hindi", "Hindi Movies", "hi", 10),
+  {
+    // Without news (10763) and talk shows (10767).
+    key: "desi-shows",
+    label: "Desi Shows",
+    endpoint: "/discover/tv?with_origin_country=IN&without_genres=10763,10767&vote_count.gte=5&first_air_date.lte={today}&sort_by=popularity.desc",
+    mediaType: "tv"
+  },
+  indianFilms("desi-tamil", "Tamil Movies", "ta", 10),
+  indianFilms("desi-telugu", "Telugu Movies", "te", 10),
+  { key: "top-10-tv", label: "Top 10 Shows Today", endpoint: "/trending/tv/day", mediaType: "tv" },
+  { key: "popular-movies", label: "Popular Movies", endpoint: "/movie/popular?page=1", mediaType: "movie" },
+  indianFilms("desi-malayalam", "Malayalam Movies", "ml", 10),
+  indianFilms("desi-punjabi", "Punjabi Movies", "pa", 3),
+  { key: "popular-tv", label: "Popular TV Shows", endpoint: "/tv/popular?page=1", mediaType: "tv" },
+  { key: "new-movies", label: "New on DesiMovies", endpoint: "/movie/now_playing?page=1", mediaType: "movie" },
+  { key: "new-tv", label: "New TV Series", endpoint: "/tv/on_the_air?page=1", mediaType: "tv" },
+  { key: "top-rated", label: "Top Rated Movies", endpoint: "/movie/top_rated?page=1", mediaType: "movie" },
+  { key: "upcoming", label: "Coming Soon", endpoint: "/movie/upcoming?page=2", mediaType: "movie" },
 ];
 
 /**
@@ -396,8 +432,16 @@ async function fetchTmdb(endpoint: string, mediaType: "movie" | "tv"): Promise<M
   });
   if (!response.ok) throw new Error(`TMDB request failed for ${endpoint} with status ${response.status}`);
   const data = (await response.json()) as TmdbResponse;
-  const movies = data.results.map((m) => toMovieSummary(m, mediaType)).slice(0, 16);
-  return applyFanartFallbackToMovies(movies);
+  return data.results.map((m) => toMovieSummary(m, mediaType));
+}
+
+/** Indian rows skip titles without a poster instead of looking elsewhere for
+    one: a page load may only make so many requests on Workers. */
+async function fetchCategory({ key, endpoint, mediaType }: CategoryConfig): Promise<MovieSummary[]> {
+  const today = new Date().toISOString().slice(0, 10);
+  const movies = await fetchTmdb(endpoint.replace("{today}", today), mediaType);
+  if (key.startsWith("desi-")) return movies.filter((movie) => movie.posterPath);
+  return applyFanartFallbackToMovies(movies.slice(0, 16));
 }
 
 /** How long one Worker instance reuses its own copy before asking KV. */
@@ -469,7 +513,7 @@ async function fetchChristmasMovies(): Promise<MovieSummary[]> {
           `&primary_release_year=${year}&include_adult=false`;
         try {
           const movies = await fetchTmdb(endpoint, "movie");
-          const match = movies[0];
+          const [match] = await applyFanartFallbackToMovies(movies.slice(0, 1));
           if (!match) return null;
           const releaseYear = Number(match.releaseDate.slice(0, 4));
           if (releaseYear && Math.abs(releaseYear - year) > 1) return null;
@@ -505,8 +549,9 @@ async function loadCategoryMovies(): Promise<{
 
   const rawCategories = await Promise.all(CATEGORY_CONFIGS.map(async (category) => {
     try {
-      const movies = await fetchTmdb(category.endpoint, category.mediaType);
-      if (movies.length === 0) complete = false;
+      const movies = await fetchCategory(category);
+      // A quiet day for one language is not a failed load; the row is left out.
+      if (movies.length === 0 && !category.key.startsWith("desi-")) complete = false;
       return {
         key: category.key,
         label: category.label,
@@ -541,11 +586,11 @@ async function loadCategoryMovies(): Promise<{
   ]);
   rawCategories.push(...animeCategories);
 
-  // Winter update — holiday rail sits right under Trending so it reads as the
-  // first themed row without taking over the hero rotation.
+  // Winter update — holiday rail sits right under Trending and Desi Picks so it
+  // reads as the first themed row without taking over the hero rotation.
   const christmasMovies = await christmasPromise;
   if (christmasMovies.length >= 3) {
-    rawCategories.splice(1, 0, {
+    rawCategories.splice(2, 0, {
       key: "christmas",
       label: "Christmas Movie Specials",
       mediaType: "movie" as const,
@@ -556,14 +601,18 @@ async function loadCategoryMovies(): Promise<{
   // Filter out duplicates across categories so every row showcases unique recommendations
   const categories = rawCategories.map((category) => {
     const seenSet = category.mediaType === "tv" ? seenTvIds : seenMovieIds;
-    let filteredMovies = category.movies.filter((m) => !seenSet.has(m.id));
+    // A ranking has to keep every title, or its numbers would be wrong.
+    const isTop10 = category.key.startsWith("top-10");
+    let filteredMovies = isTop10
+      ? category.movies
+      : category.movies.filter((m) => !seenSet.has(m.id));
 
     // Fallback to original items if deduplication leaves fewer than 5 items
     if (filteredMovies.length < 5) {
       filteredMovies = category.movies;
     }
 
-    const limit = category.key.includes("top-10") ? 10 : 16;
+    const limit = isTop10 ? 10 : 16;
     const finalMovies = filteredMovies.slice(0, limit);
     finalMovies.forEach((m) => seenSet.add(m.id));
 
@@ -575,7 +624,10 @@ async function loadCategoryMovies(): Promise<{
     };
   });
 
-  return { categories, complete };
+  return {
+    categories: categories.filter((category) => category.movies.length > 0),
+    complete,
+  };
 }
 
 type TmdbSearchResponse = {

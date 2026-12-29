@@ -12,6 +12,14 @@ import type {
   MovieSummary,
 } from "@/lib/tmdb";
 import { HeroTrailer } from "@/components/hero-trailer";
+import {
+  addToHistory,
+  describeProgress,
+  removeFromHistory,
+  resumeEpisode,
+  setHistoryEpisode,
+  type HistoryEntry,
+} from "@/lib/watch-history";
 import { MovieCard, MovieRow, PosterImage } from "@/components/movie-card";
 import { normalizeSearchText } from "@/lib/search-utils";
 import { pageTitle, SITE_TITLE } from "@/lib/site";
@@ -320,6 +328,39 @@ function buildWatchPath(
   return `/watch/${mediaType}/${tmdbId}${query ? `?${query}` : ""}`;
 }
 
+/** Banner titles for the main sections: Indian and trending ones in turn. */
+function mixDesiTitles(
+  categories: CategoryWithMovies[],
+  section: string,
+): MovieSummary[] {
+  const ready = (key: string) =>
+    (categories.find((c) => c.key === key)?.movies ?? []).filter(
+      (m) => m.backdropPath && m.overview && m.rating > 0,
+    );
+  const films = ready("desi-picks");
+  const shows = ready("desi-shows");
+
+  const rows: Record<string, [MovieSummary[], MovieSummary[]]> = {
+    home: [
+      films.flatMap((film, i) => (shows[i] ? [film, shows[i]] : [film])),
+      ready("trending"),
+    ],
+    movies: [films, ready("top-10-movies")],
+    tv: [shows, ready("top-10-tv")],
+  };
+  const [desi, trending] = rows[section] ?? [[], []];
+  if (desi.length === 0) return [];
+
+  const picked = new Map<string, MovieSummary>();
+  for (let i = 0; i < 6; i++) {
+    for (const movie of [desi[i], trending[i]]) {
+      if (movie && !picked.has(titleKey(movie)))
+        picked.set(titleKey(movie), movie);
+    }
+  }
+  return [...picked.values()].slice(0, 6);
+}
+
 /** Shown until the live channel list arrives. */
 const DEFAULT_SPORTS_CHANNEL = {
   channel_id: "49",
@@ -425,9 +466,7 @@ export default function StreamDashboard({
   const hasSportsSchedule = Object.keys(sportsSchedule).length > 0;
 
   const [myList, setMyList] = useState<(MovieSummary | SearchResult)[]>([]);
-  const [watchHistory, setWatchHistory] = useState<
-    (MovieSummary | SearchResult)[]
-  >([]);
+  const [watchHistory, setWatchHistory] = useState<HistoryEntry[]>([]);
   const [language, setLanguage] = useState("en-US");
   const [detailMovie, setDetailMovie] = useState<TitleSeed | null>(null);
   const [detailData, setDetailData] = useState<TitleDetails | null>(null);
@@ -618,6 +657,12 @@ export default function StreamDashboard({
           }
           return next;
         });
+        // A finished film has nothing left to continue. A show may well have.
+        if (selectedMediaType === "movie") {
+          setWatchHistory((prev) =>
+            removeFromHistory(prev, { id: selectedMovieId, mediaType: "movie" }),
+          );
+        }
         return;
       }
 
@@ -639,7 +684,7 @@ export default function StreamDashboard({
 
     window.addEventListener("message", handleVidyMessage);
     return () => window.removeEventListener("message", handleVidyMessage);
-  }, [isPlayerOpen, activePositionKey]);
+  }, [isPlayerOpen, activePositionKey, selectedMediaType, selectedMovieId]);
 
   /** Opens the player in place, using whatever is already known. */
   const startPlayback = useCallback((playback: Playback, movie?: TitleSeed) => {
@@ -988,6 +1033,9 @@ export default function StreamDashboard({
       : undefined;
 
   const heroList = useMemo(() => {
+    const mixed = mixDesiTitles(categories, activeSection);
+    if (mixed.length >= 3) return mixed;
+
     const pool =
       activeSection === "my-list"
         ? myList
@@ -1036,6 +1084,27 @@ export default function StreamDashboard({
   }, [categories, activeSection, myList, selectedCategoryKey]);
 
   const heroMovie = heroList[heroIndex % Math.max(heroList.length, 1)];
+
+  /** Where the banner title really comes from: its rank today, or its row. */
+  const heroLabel = useMemo(() => {
+    if (!heroMovie) return null;
+    const key = titleKey(heroMovie);
+    const isShow = heroMovie.mediaType === "tv";
+    const position = (row?: CategoryWithMovies) =>
+      row?.movies.findIndex((movie) => titleKey(movie) === key) ?? -1;
+
+    const rank = position(
+      categories.find((c) => c.key === (isShow ? "top-10-tv" : "top-10-movies")),
+    );
+    if (rank >= 0)
+      return {
+        isTop10: true,
+        text: `#${rank + 1} in ${isShow ? "shows" : "movies"} today`,
+      };
+    if (activeSection === "my-list") return { isTop10: false, text: "My List" };
+    const row = categories.find((c) => position(c) >= 0);
+    return row ? { isTop10: false, text: row.label } : null;
+  }, [heroMovie, categories, activeSection]);
 
   const heroGenres = useMemo<string[]>(() => {
     if (!heroMovie) return [];
@@ -1240,6 +1309,18 @@ export default function StreamDashboard({
     setResumeAt(
       storedPosition(selectedMediaType, selectedMovieId, nextSeason, nextEpisode),
     );
+    setWatchHistory((prev) =>
+      setHistoryEpisode(
+        prev,
+        {
+          id: selectedMovieId,
+          mediaType: selectedMediaType,
+          anilistId: selectedAnilistId ?? undefined,
+        },
+        nextSeason,
+        nextEpisode,
+      ),
+    );
   }
 
   function playSports(channel: any) {
@@ -1275,13 +1356,23 @@ export default function StreamDashboard({
     }
   }
 
+  /** The episode a show was left at, or null if it hasn't been started. */
+  function savedEpisode(movie: TitleSeed) {
+    const key = titleKey(movie);
+    const entry = watchHistory.find((item) => titleKey(item) === key);
+    return entry?.mediaType === "tv"
+      ? resumeEpisode(entry, watchPositions)
+      : null;
+  }
+
   function playMovie(
     movie: TitleSeed,
     options?: { season?: number; episode?: number; sourceId?: string },
   ) {
     const { id, mediaType, anilistId } = movie;
-    const season = mediaType === "tv" ? (options?.season ?? 1) : 1;
-    const episode = mediaType === "tv" ? (options?.episode ?? 1) : 1;
+    const { season, episode } = options?.episode
+      ? { season: options.season ?? 1, episode: options.episode }
+      : (savedEpisode(movie) ?? { season: 1, episode: 1 });
     let sourceId = options?.sourceId ?? selectedSource;
     if (sourceId === "vidy_anime") sourceId = "vidy";
 
@@ -1294,12 +1385,7 @@ export default function StreamDashboard({
     scrollToTop();
 
     // Update watch history
-    setWatchHistory((prev) => {
-      const filtered = prev.filter(
-        (m) => !(m.id === id && m.mediaType === mediaType),
-      );
-      return [movie, ...filtered].slice(0, 10);
-    });
+    setWatchHistory((prev) => addToHistory(prev, movie, season, episode));
 
     window.history.pushState(
       null,
@@ -1328,6 +1414,14 @@ export default function StreamDashboard({
     if (openDetailRef.current !== opened || opened.season !== season) return;
     setDetailData((prev) => prev && { ...prev, seasonDetails: episodes });
   }
+
+  const savedDetailEpisode = detailMovie && savedEpisode(detailMovie);
+  const resumeLabel =
+    detailMovie && savedDetailEpisode
+      ? detailMovie.anilistId
+        ? `Resume episode ${savedDetailEpisode.episode}`
+        : `Resume S${savedDetailEpisode.season} E${savedDetailEpisode.episode}`
+      : null;
 
   /** Genre names from the full details, or from the card until they load. */
   const detailGenres = useMemo<string[]>(() => {
@@ -1438,22 +1532,6 @@ export default function StreamDashboard({
     selectedMovieDetails,
     season,
   ]);
-
-  /** Playback progress (0-100) reported by the Vidy player. */  function progressFor(movie: MovieSummary | SearchResult): number {
-    const prefix = `${movie.mediaType}-${movie.id}-`;
-    const entries = Object.entries(watchPositions).filter(([key]) =>
-      key.startsWith(prefix),
-    );
-    if (entries.length === 0) return 0;
-    const latest = entries.sort(
-      (a, b) => b[1].updatedAt - a[1].updatedAt,
-    )[0][1];
-    if (!latest.duration) return 0;
-    return Math.min(
-      100,
-      Math.max(0, Math.round((latest.currentTime / latest.duration) * 100)),
-    );
-  }
 
   return (
     <div className="relative min-h-screen overflow-x-clip">
@@ -2094,16 +2172,17 @@ export default function StreamDashboard({
                     </>
                   ) : (
                     <>
-                      <div className="mb-4 flex items-center gap-2.5 text-sm font-semibold text-white">
-                        <span className="flex h-6 w-6 flex-col items-center justify-center rounded-[3px] bg-frost text-[7px] font-extrabold leading-[0.92] tracking-[0.06em] text-ink-950">
-                          <span>TOP</span>
-                          <span className="text-[12px] tracking-[-0.02em]">10</span>
-                        </span>
-                        <span className="text-white/95">
-                          #{heroIndex + 1} in{" "}
-                          {heroMovie.mediaType === "tv" ? "shows" : "movies"}
-                        </span>
-                      </div>
+                      {heroLabel && (
+                        <div className="mb-4 flex items-center gap-2.5 text-sm font-semibold text-white">
+                          {heroLabel.isTop10 && (
+                            <span className="flex h-6 w-6 flex-col items-center justify-center rounded-[3px] bg-frost text-[7px] font-extrabold leading-[0.92] tracking-[0.06em] text-ink-950">
+                              <span>TOP</span>
+                              <span className="text-[12px] tracking-[-0.02em]">10</span>
+                            </span>
+                          )}
+                          <span className="text-white/95">{heroLabel.text}</span>
+                        </div>
+                      )}
 
                       <h1 className="font-[var(--font-body)] text-[2.25rem] font-bold uppercase leading-none tracking-[-0.035em] hero-title md:text-[3.5rem]">
                         {heroMovie.title}
@@ -2233,46 +2312,69 @@ export default function StreamDashboard({
               <div className="scroll-row">
                 <h2 className="row-heading">Continue Watching</h2>
                 <div className="no-scrollbar flex gap-3 overflow-x-auto overflow-y-hidden px-6 py-4 md:px-10 lg:px-14">
-                  {watchHistory.map((movie, idx) => (
-                    <div
-                      key={`continue-${movie.id}-${idx}`}
-                      className="group relative aspect-video w-[170px] flex-shrink-0 cursor-pointer overflow-hidden rounded-[10px] border border-white/[0.06] bg-ink-900 transition-all duration-300 hover:scale-[1.03] hover:border-white/25 hover:z-40 sm:w-[200px] md:w-[280px]"
-                      onClick={() => playMovie(movie)}
-                    >
-                      <PosterImage
-                        src={
-                          backdropUrl(movie.backdropPath) ||
-                          posterUrl(movie.posterPath)
-                        }
-                        title={movie.title}
-                        fill
-                        sizes="(max-width: 640px) 170px, (max-width: 768px) 200px, 280px"
-                        className="object-cover transition-transform duration-500 group-hover:scale-105"
-                        unoptimized={String(
-                          backdropUrl(movie.backdropPath) ||
-                            posterUrl(movie.posterPath),
-                        ).startsWith("/")}
-                      />
-                      <div className="absolute left-2 top-2 rounded bg-ink-950/60 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-white border border-white/20 backdrop-blur-sm">
-                        {movie.mediaType === "tv"
-                          ? "Resuming"
-                          : "Recently Played"}
-                      </div>
-                      {/* Progress Bar */}
-                      <div className="absolute bottom-0 left-2 right-2 h-[3px] overflow-hidden rounded-full bg-white/25">
-                        <div
-                          className="h-full rounded-full bg-frost"
-                          style={{ width: `${progressFor(movie)}%` }}
+                  {watchHistory.map((movie) => {
+                    const { label, percent } = describeProgress(
+                      movie,
+                      watchPositions,
+                    );
+                    const image =
+                      backdropUrl(movie.backdropPath) ||
+                      posterUrl(movie.posterPath);
+                    return (
+                      <div
+                        key={`continue-${titleKey(movie)}`}
+                        className="continue-card group relative aspect-video w-[200px] flex-shrink-0 overflow-hidden rounded-[10px] border border-white/[0.06] bg-ink-900 transition-all duration-300 hover:z-40 hover:scale-[1.03] hover:border-white/25 md:w-[280px]"
+                      >
+                        <PosterImage
+                          src={image}
+                          title={movie.title}
+                          fill
+                          sizes="(max-width: 768px) 200px, 280px"
+                          className="object-cover transition-transform duration-500 group-hover:scale-105"
+                          unoptimized={String(image).startsWith("/")}
                         />
+                        <div className="absolute inset-0 bg-gradient-to-t from-[rgba(5,9,15,0.95)] via-[rgba(5,9,15,0.35)] to-transparent" />
+                        <div className="absolute inset-0 flex items-center justify-center opacity-0 transition-opacity group-hover:opacity-100">
+                          <span className="flex h-10 w-10 items-center justify-center rounded-full bg-ink-950/70 text-white">
+                            <Play className="h-4 w-4 fill-white" />
+                          </span>
+                        </div>
+                        <div className="absolute inset-x-3 bottom-3">
+                          <p className="truncate text-sm font-semibold text-white">
+                            {movie.title}
+                          </p>
+                          <p className="mt-0.5 text-xs text-ink-300">{label}</p>
+                          {percent > 0 && (
+                            <div className="mt-2 h-[3px] overflow-hidden rounded-full bg-white/25">
+                              <div
+                                className="h-full rounded-full bg-frost"
+                                style={{ width: `${percent}%` }}
+                              />
+                            </div>
+                          )}
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => playMovie(movie)}
+                          aria-label={`Continue ${movie.title}, ${label}`}
+                          className="absolute inset-0 z-[2] h-full w-full cursor-pointer"
+                        />
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setWatchHistory((prev) =>
+                              removeFromHistory(prev, movie),
+                            )
+                          }
+                          aria-label={`Remove ${movie.title} from Continue Watching`}
+                          title="Remove"
+                          className="continue-card__remove"
+                        >
+                          <X className="h-4 w-4" />
+                        </button>
                       </div>
-                      <div className="absolute inset-0 bg-gradient-to-t from-[rgba(5,9,15,0.92)] via-transparent to-transparent opacity-0 transition-opacity duration-300 group-hover:opacity-100" />
-                      <div className="absolute inset-0 flex items-center justify-center opacity-0 transition-opacity group-hover:opacity-100">
-                        <span className="flex h-10 w-10 items-center justify-center rounded-full bg-ink-950/70 text-white">
-                          <Play className="h-4 w-4 fill-white" />
-                        </span>
-                      </div>
-                    </div>
-                  ))}
+                    );
+                  })}
                 </div>
               </div>
             )}
@@ -2428,11 +2530,13 @@ export default function StreamDashboard({
             )}
 
             {filteredCategories.map((category) => {
-              const isTop10 = category.key.includes("top-10");
+              // Filtered by genre it is no longer the top 10, so no numbers.
+              const isTop10 =
+                category.key.startsWith("top-10") && !selectedGenre;
               return (
                 <MovieRow
                   key={category.key}
-                  title={isTop10 ? "TOP 10 on DesiMovies" : category.label}
+                  title={category.label}
                   movies={category.movies}
                   isTop10={isTop10}
                   className={
@@ -2668,7 +2772,8 @@ export default function StreamDashboard({
                       onClick={() => playMovie(detailMovie)}
                       className="flex items-center gap-2 rounded-lg bg-white px-6 py-2.5 text-sm font-bold text-ink-950 transition-all duration-200 hover:bg-white/90"
                     >
-                      <Play className="h-4 w-4 fill-ink-950" /> Play
+                      <Play className="h-4 w-4 fill-ink-950" />{" "}
+                      {resumeLabel ?? "Play"}
                     </button>
                     <button
                       onClick={() => toggleMyList(detailMovie)}
@@ -2699,7 +2804,7 @@ export default function StreamDashboard({
                   </div>
                   {(detailData as SearchResult)?.tagline && (
                     <div>
-                      <span className="text-ink-400">This show is: </span>
+                      <span className="text-ink-400">Tagline: </span>
                       <span className="italic text-ink-300">
                         {(detailData as SearchResult).tagline}
                       </span>

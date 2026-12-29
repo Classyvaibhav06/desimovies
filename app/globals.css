@@ -421,36 +421,97 @@ html.lenis {
   border-color: rgba(255, 255, 255, 0.5);
 }
 
-/* Top 10 rank badge */
+/* Top 10: a big ice numeral standing behind the poster's left edge. The card
+   keeps its poster size and grows by the room the numeral needs. */
+.movie-card--ranked {
+  --poster: 140px;
+  --numeral: 104px;
+  box-sizing: content-box;
+  width: var(--poster);
+  padding-left: calc(var(--numeral) * 0.56);
+}
+
 .movie-card__rank {
   position: absolute;
-  top: 0;
-  right: 0;
-  z-index: 5;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  width: 30px;
-  height: 36px;
-  padding: 5px 2px 4px;
-  background: var(--frost);
-  color: var(--ink-950);
-  border-bottom-left-radius: 6px;
+  left: 0;
+  top: calc(var(--poster) * 1.5);
+  transform: translateY(-86%);
+  font-size: var(--numeral);
   font-weight: 800;
   line-height: 1;
+  letter-spacing: -0.09em;
+  padding-right: 0.09em;
+  color: transparent;
+  background: linear-gradient(
+    180deg,
+    #fff 12%,
+    rgb(var(--c-frost)) 48%,
+    rgb(var(--c-frost) / 0.18) 92%
+  );
+  -webkit-background-clip: text;
+  background-clip: text;
+  filter: drop-shadow(0 0 14px rgb(var(--c-frost) / 0.35));
+  pointer-events: none;
+  user-select: none;
 }
 
-.movie-card__rank-label {
-  font-size: 8px;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
+/* Two digits need more room than one. */
+.movie-card--ranked:has([data-rank="10"]) {
+  padding-left: calc(var(--numeral) * 1.02);
 }
 
-.movie-card__rank-num {
-  margin-top: 2px;
-  font-size: 13px;
-  font-variant-numeric: tabular-nums;
+@media (min-width: 640px) {
+  .movie-card--ranked {
+    --poster: 160px;
+    --numeral: 124px;
+  }
+}
+
+@media (min-width: 768px) {
+  .movie-card--ranked {
+    --poster: 176px;
+    --numeral: 142px;
+  }
+}
+
+@media (min-width: 1280px) {
+  .movie-card--ranked {
+    --poster: 190px;
+    --numeral: 156px;
+  }
+}
+
+/* Continue Watching: remove button. Always there without a mouse. */
+.continue-card__remove {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  z-index: 3;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  color: #fff;
+  background: rgb(var(--c-ink-950) / 0.72);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  transition: opacity 0.2s ease, background 0.2s ease;
+}
+
+.continue-card__remove:hover {
+  background: rgb(var(--c-ink-950) / 0.95);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .continue-card__remove {
+    opacity: 0;
+  }
+
+  .continue-card:hover .continue-card__remove,
+  .continue-card:focus-within .continue-card__remove {
+    opacity: 1;
+  }
 }
 
 .movie-card__title {

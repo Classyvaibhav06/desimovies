@@ -81,7 +81,15 @@ export function MovieCard<T extends RailItem>({
   const isLocalAsset = image ? image.startsWith("/") : false;
 
   return (
-    <div className="movie-card group/card">
+    <div
+      className={`movie-card group/card${rank ? " movie-card--ranked" : ""}`}
+    >
+      {rank !== undefined && (
+        <span className="movie-card__rank" data-rank={rank}>
+          <span className="sr-only">Number </span>
+          {rank}
+        </span>
+      )}
       <div className="movie-card__image">
         <PosterImage
           src={image}
@@ -93,13 +101,6 @@ export function MovieCard<T extends RailItem>({
         />
 
         <div className="movie-card__filter" />
-
-        {rank !== undefined && (
-          <span className="movie-card__rank">
-            <span className="movie-card__rank-label">Top</span>
-            <span className="movie-card__rank-num">{rank}</span>
-          </span>
-        )}
 
         <button
           type="button"
