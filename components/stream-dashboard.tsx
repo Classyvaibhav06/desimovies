@@ -12,6 +12,7 @@ import type {
   MovieSummary,
 } from "@/lib/tmdb";
 import { MovieCard, MovieRow, PosterImage } from "@/components/movie-card";
+import { normalizeSearchText } from "@/lib/search-utils";
 import { useSmoothScroll } from "@/components/smooth-scroll";
 import { backdropUrl, posterUrl } from "@/lib/media-urls";
 import {
@@ -20,9 +21,11 @@ import {
   getSeed,
   loadTitleDetails,
   parseTitlePath,
+  parseWatchPath,
   rememberSeed,
   titleKey,
   titlePath,
+  type Playback,
   type TitleDetails,
   type TitleSeed,
   type TitleTarget,
@@ -63,7 +66,7 @@ import {
 type StreamDashboardProps = {
   categories: CategoryWithMovies[];
   fallbackMovieId: number;
-  initialPlayback?: InitialPlayback;
+  initialPlayback?: Playback;
   initialDetail?: TitleTarget;
 };
 
@@ -117,18 +120,6 @@ const MORE_NAV = [
   { key: "my-list", label: "My List" },
   { key: "sports", label: "Live Sports" },
 ] as const;
-
-type InitialPlayback = {
-  id: number;
-  mediaType: MediaType;
-  season?: number;
-  episode?: number;
-  sourceId?: string;
-  /** AniList id for anime titles. */
-  anilistId?: number;
-  /** Which provider to use for anime: TMDB id (default) or AniList. */
-  animeMode?: "tmdb" | "anilist";
-};
 
 /**
  * `blockAds` marks sources that tolerate a sandboxed iframe. Sandboxing is
@@ -398,6 +389,30 @@ const LIVE_SPORTS_CHANNELS = [
   }
 ];
 
+/** Where the viewer left off, or 0 if they barely started. */
+function storedPosition(
+  mediaType: MediaType,
+  id: number,
+  season: number,
+  episode: number,
+): number {
+  const stored =
+    readWatchPositions()[watchPositionKey(mediaType, id, season, episode)];
+  return stored?.currentTime && stored.currentTime > 30 ? stored.currentTime : 0;
+}
+
+/** Puts titles already on the page first, then whatever the search added. */
+function mergeResults(
+  first: SearchResult[],
+  second: SearchResult[],
+): SearchResult[] {
+  const seen = new Set(first.map(titleKey));
+  return [...first, ...second.filter((item) => !seen.has(titleKey(item)))].slice(
+    0,
+    20,
+  );
+}
+
 export default function StreamDashboard({
   categories,
   fallbackMovieId,
@@ -512,8 +527,14 @@ export default function StreamDashboard({
       ? animeTmdbFallback
       : null;
   const [animeSourceMode, setAnimeSourceMode] = useState<"tmdb" | "anilist">(
-    "tmdb",
+    initialPlayback?.animeMode ?? "tmdb",
   );
+  /** The anime whose TMDB lookup has finished, whether or not it found one. */
+  const [animeLookupDoneFor, setAnimeLookupDoneFor] = useState<number | null>(
+    null,
+  );
+  /** The title the address bar says is playing. */
+  const playingKeyRef = useRef<string | null>(null);
   const [watchPositions, setWatchPositions] = useState<
     Record<string, { currentTime: number; duration: number; updatedAt: number }>
   >({});
@@ -522,7 +543,6 @@ export default function StreamDashboard({
   const searchAbortControllerRef = useRef<AbortController | null>(null);
   const searchDebounceTimerRef = useRef<NodeJS.Timeout | null>(null);
   const moreNavRef = useRef<HTMLDivElement | null>(null);
-  const lastReplacedPathRef = useRef<string | null>(null);
 
   useEffect(() => {
     const handleTouch = () => {};
@@ -684,49 +704,62 @@ export default function StreamDashboard({
     return () => window.removeEventListener("message", handleVidyMessage);
   }, [isPlayerOpen, activePositionKey]);
 
-  useEffect(() => {
-    if (!initialPlayback) return;
-    setSelectedMediaType(initialPlayback.mediaType);
-    setSelectedMovieId(initialPlayback.id);
-    setSeason(initialPlayback.season ?? 1);
-    setEpisode(initialPlayback.episode ?? 1);
-    setSelectedSource(initialPlayback.sourceId ?? "vidy");
-    setSelectedAnilistId(initialPlayback.anilistId ?? null);
-    setAnimeSourceMode(initialPlayback.animeMode ?? "tmdb");
-    setIsPlayerOpen(true);
+  /** Opens the player in place, using whatever is already known. */
+  const startPlayback = useCallback((playback: Playback, movie?: TitleSeed) => {
+    const { id, mediaType, anilistId, season = 1, episode = 1 } = playback;
+    const key = titleKey(playback);
+    const known: TitleDetails | undefined = getLoadedDetails(key) ?? movie;
+    const fallback = anilistId ? known?.tmdbFallback : undefined;
+    playingKeyRef.current = key;
 
-    // Resume where the viewer left off (Vidy stores the position for us)
-    const stored = readWatchPositions()[
-      watchPositionKey(
-        initialPlayback.mediaType,
-        initialPlayback.id,
-        initialPlayback.season ?? 1,
-        initialPlayback.episode ?? 1,
-      )
-    ];
-    setResumeAt(
-      stored?.currentTime && stored.currentTime > 30 ? stored.currentTime : 0,
+    setSelectedSportsChannel(null);
+    setSelectedMediaType(mediaType);
+    setSelectedMovieId(id);
+    setSeason(season);
+    setEpisode(episode);
+    setSelectedSource(playback.sourceId ?? "vidy");
+    setSelectedAnilistId(anilistId ?? null);
+    setAnimeSourceMode(playback.animeMode ?? "tmdb");
+    setAnimeEpisodeCount((anilistId && known?.episodes) || null);
+    setAnimeTmdbFallback(
+      anilistId && fallback
+        ? {
+            anilistId,
+            id: fallback.id,
+            mediaType: fallback.mediaType === "movie" ? "movie" : "tv",
+            title: fallback.title ?? "",
+          }
+        : null,
     );
-  }, [initialPlayback]);
+    // null means it was looked up and there is no match; undefined, not yet.
+    setAnimeLookupDoneFor(anilistId && fallback === null ? anilistId : null);
+    setSelectedMovieDetails(known ?? null);
+    setResumeAt(storedPosition(mediaType, id, season, episode));
+    setIsPlayerOpen(true);
+  }, []);
 
   // Resolve the TMDB equivalent of the selected anime.
   //
-  // Clicking a card resolves this in playMovie(), but a deep link
-  // (/watch/anime/<anilistId>) or a page refresh starts with nothing, so
-  // every TMDB-namespace source would be handed the AniList id.
+  // The preview usually knows it already. Playing straight from a card, a deep
+  // link (/watch/anime/<anilistId>) or a refresh does not, and every
+  // TMDB-namespace source would be handed the AniList id.
   useEffect(() => {
     if (!selectedAnilistId) {
       setAnimeEpisodeCount(null);
       return;
     }
     if (animeTmdbFallbackForSelection) return;
+    if (animeLookupDoneFor === selectedAnilistId) return;
 
     const animeId = selectedAnilistId;
     let isActive = true;
 
     async function resolveFallback() {
       try {
-        const res = await fetch(`/api/anime/${animeId}`);
+        const res = await fetch(`/api/anime/${animeId}`, {
+          // The player waits for this, so give up and use AniList instead.
+          signal: AbortSignal.timeout(10000),
+        });
         if (!res.ok || !isActive) return;
         const data = await res.json();
 
@@ -745,6 +778,8 @@ export default function StreamDashboard({
         });
       } catch {
         // No TMDB equivalent for this anime — the AniList source is used.
+      } finally {
+        if (isActive) setAnimeLookupDoneFor(animeId);
       }
     }
 
@@ -753,7 +788,16 @@ export default function StreamDashboard({
     return () => {
       isActive = false;
     };
-  }, [selectedAnilistId, animeTmdbFallbackForSelection]);
+  }, [selectedAnilistId, animeTmdbFallbackForSelection, animeLookupDoneFor]);
+
+  /** Wait for the lookup rather than load one source and swap to another. */
+  const isResolvingAnime =
+    !selectedSportsChannel &&
+    selectedAnilistId !== null &&
+    selectedSource !== "vidy_anime" &&
+    animeSourceMode === "tmdb" &&
+    !animeTmdbFallbackForSelection &&
+    animeLookupDoneFor !== selectedAnilistId;
 
   /**
    * Shows the preview immediately from what the card already knows, then fills
@@ -812,17 +856,30 @@ export default function StreamDashboard({
 
   // Follow the address bar: shared links, refresh, and back/forward.
   useEffect(() => {
-    let target = parseTitlePath(window.location.pathname);
+    const { pathname: path, search } = window.location;
+    const catalogue = categories.flatMap((category) => category.movies);
+    const findSeed = (key: string) =>
+      getSeed(key) ?? catalogue.find((movie) => titleKey(movie) === key);
+
+    if (path.startsWith("/watch/")) {
+      if (openDetailRef.current) hideDetail();
+      const playback = parseWatchPath(path, search) ?? initialPlayback;
+      if (!playback || playingKeyRef.current === titleKey(playback)) return;
+      startPlayback(playback, findSeed(titleKey(playback)));
+      return;
+    }
+
+    playingKeyRef.current = null;
+    setIsPlayerOpen(false);
+
+    let target = parseTitlePath(path);
     if (!target) {
       if (openDetailRef.current) hideDetail();
       return;
     }
     if (openDetailRef.current?.key === titleKey(target)) return;
 
-    const catalogue = categories.flatMap((category) => category.movies);
-    const wanted = titleKey(target);
-    let seed =
-      getSeed(wanted) ?? catalogue.find((movie) => titleKey(movie) === wanted);
+    let seed = findSeed(titleKey(target));
 
     // Old shared links used /title/tv/<AniList id> for anime.
     if (!seed && initialDetail && !target.anilistId) {
@@ -835,10 +892,29 @@ export default function StreamDashboard({
     }
 
     showDetail(target, seed);
-  }, [pathname, categories, initialDetail, showDetail, hideDetail]);
+  }, [
+    pathname,
+    categories,
+    initialDetail,
+    initialPlayback,
+    showDetail,
+    hideDetail,
+    startPlayback,
+  ]);
 
+  // Keep the address in step with the season, episode and source pickers.
   useEffect(() => {
     if (!isWatchRoute || !isPlayerOpen) return;
+    const { pathname: path, search } = window.location;
+    const shown = parseWatchPath(path, search);
+    const playing = titleKey({
+      id: selectedMovieId,
+      mediaType: selectedMediaType,
+      anilistId: selectedAnilistId ?? undefined,
+    });
+    // Mid back/forward the address already names the next title: leave it be.
+    if (!shown || titleKey(shown) !== playing) return;
+
     const nextPath = buildWatchPath(
       selectedMediaType,
       selectedMovieId,
@@ -848,10 +924,8 @@ export default function StreamDashboard({
       selectedAnilistId ?? undefined,
       animeSourceMode,
     );
-    const current = `${window.location.pathname}${window.location.search}`;
-    if (nextPath !== current && lastReplacedPathRef.current !== nextPath) {
-      lastReplacedPathRef.current = nextPath;
-      router.replace(nextPath);
+    if (nextPath !== `${path}${search}`) {
+      window.history.replaceState(null, "", nextPath);
     }
   }, [
     isWatchRoute,
@@ -863,11 +937,13 @@ export default function StreamDashboard({
     selectedSource,
     selectedAnilistId,
     animeSourceMode,
-    router,
   ]);
 
-  // Fetch movie details when ID changes
+  // Season and episode counts for the player
   useEffect(() => {
+    if (!isPlayerOpen || selectedSportsChannel) return;
+    let isActive = true;
+
     async function fetchDetails() {
       // Anime are keyed by AniList id, but this endpoint is TMDB-namespace.
       // Asking TMDB for an AniList id resolves a different title (or 404s),
@@ -880,10 +956,7 @@ export default function StreamDashboard({
 
       // No TMDB equivalent for this anime — the /api/anime detail already
       // carries the episode count, so there is nothing to fetch.
-      if (isAnime && !tmdbId) {
-        setSelectedMovieDetails(null);
-        return;
-      }
+      if (isAnime && !tmdbId) return;
 
       try {
         const response = await fetch(
@@ -891,14 +964,19 @@ export default function StreamDashboard({
         );
         if (response.ok) {
           const data = await response.json();
-          setSelectedMovieDetails(data);
+          if (isActive) setSelectedMovieDetails(data);
         }
       } catch (error) {
         console.error("Failed to fetch details:", error);
       }
     }
     fetchDetails();
+    return () => {
+      isActive = false;
+    };
   }, [
+    isPlayerOpen,
+    selectedSportsChannel,
     selectedMovieId,
     selectedMediaType,
     selectedAnilistId,
@@ -1091,18 +1169,39 @@ export default function StreamDashboard({
     };
   }, [isMoreOpen]);
 
+  /** Titles already loaded on the page, so typing shows something at once. */
+  function searchLoadedTitles(query: string): SearchResult[] {
+    const wanted = normalizeSearchText(query);
+    if (!wanted) return [];
+    const words = wanted.split(" ");
+    const found = new Map<string, { movie: SearchResult; rank: number }>();
+    for (const movie of categories.flatMap((category) => category.movies)) {
+      // The live search returns anime under their TMDB ids; skip duplicates.
+      if (movie.anilistId) continue;
+      const title = normalizeSearchText(movie.title);
+      const titleWords = title.split(" ");
+      if (!words.every((w) => titleWords.some((t) => t.startsWith(w)))) continue;
+      const rank = title === wanted ? 0 : title.startsWith(wanted) ? 1 : 2;
+      found.set(titleKey(movie), { movie, rank });
+    }
+    return Array.from(found.values())
+      .sort((a, b) => a.rank - b.rank)
+      .map(({ movie }) => movie)
+      .slice(0, 8);
+  }
+
   function handleSearch(q: string) {
     setSearchQuery(q);
     const trimmed = q.trim();
     const isNumeric = /^\d+$/.test(trimmed);
 
+    // Whatever was on its way is for an older query.
+    if (searchDebounceTimerRef.current) {
+      clearTimeout(searchDebounceTimerRef.current);
+    }
+    searchAbortControllerRef.current?.abort();
+
     if (!isNumeric && trimmed.length < 2) {
-      if (searchDebounceTimerRef.current) {
-        clearTimeout(searchDebounceTimerRef.current);
-      }
-      if (searchAbortControllerRef.current) {
-        searchAbortControllerRef.current.abort();
-      }
       setSearchResults([]);
       setIsSearchLoading(false);
       return;
@@ -1111,21 +1210,16 @@ export default function StreamDashboard({
     const cacheKey = `${trimmed.toLowerCase()}:${language}`;
     const cached = searchClientCacheRef.current.get(cacheKey);
     if (cached) {
-      setSearchResults(cached.slice(0, 20));
+      setSearchResults(cached);
       setIsSearchLoading(false);
       return;
     }
 
+    const loadedMatches = isNumeric ? [] : searchLoadedTitles(trimmed);
+    setSearchResults(loadedMatches);
     setIsSearchLoading(true);
 
-    if (searchDebounceTimerRef.current) {
-      clearTimeout(searchDebounceTimerRef.current);
-    }
-
     searchDebounceTimerRef.current = setTimeout(async () => {
-      if (searchAbortControllerRef.current) {
-        searchAbortControllerRef.current.abort();
-      }
       const controller = new AbortController();
       searchAbortControllerRef.current = controller;
 
@@ -1141,8 +1235,9 @@ export default function StreamDashboard({
         const data = await response.json();
 
         if (!controller.signal.aborted && data.results) {
-          searchClientCacheRef.current.set(cacheKey, data.results);
-          setSearchResults(data.results.slice(0, 20));
+          const results = mergeResults(loadedMatches, data.results);
+          searchClientCacheRef.current.set(cacheKey, results);
+          setSearchResults(results);
           setIsSearchLoading(false);
         }
       } catch (err: any) {
@@ -1151,7 +1246,7 @@ export default function StreamDashboard({
           setIsSearchLoading(false);
         }
       }
-    }, 300);
+    }, 200);
   }
 
   // Show the controls again whenever the player (re)opens.
@@ -1163,19 +1258,26 @@ export default function StreamDashboard({
     setIsPlayerOpen(false);
     setIsPlayerChromeHidden(false);
     setSelectedSportsChannel(null);
-    if (isWatchRoute) router.push("/");
+    if (window.location.pathname.startsWith("/watch/")) {
+      playingKeyRef.current = null;
+      window.history.pushState(null, "", "/");
+    }
   }
 
   // Back arrow inside the player: return to the previous step instead of
   // always forcing a redirect home. Falls back to home when there is no
   // in-app history to go back to.
   function handlePlayerBack() {
-    if (isWatchRoute) {
-      if (window.history.length > 1) router.back();
-      else router.push("/");
-      return;
-    }
-    closePlayer();
+    if (isWatchRoute && window.history.length > 1) router.back();
+    else closePlayer();
+  }
+
+  function selectEpisode(nextSeason: number, nextEpisode: number) {
+    setSeason(nextSeason);
+    setEpisode(nextEpisode);
+    setResumeAt(
+      storedPosition(selectedMediaType, selectedMovieId, nextSeason, nextEpisode),
+    );
   }
 
   function playSports(channel: any) {
@@ -1211,81 +1313,36 @@ export default function StreamDashboard({
     }
   }
 
-  async function playMovie(
-    movie: MovieSummary | SearchResult,
+  function playMovie(
+    movie: TitleSeed,
     options?: { season?: number; episode?: number; sourceId?: string },
   ) {
-    const nextSeason = movie.mediaType === "tv" ? (options?.season ?? 1) : 1;
-    const nextEpisode = movie.mediaType === "tv" ? (options?.episode ?? 1) : 1;
-    const nextSource = options?.sourceId ?? selectedSource;
-    const anilistId =
-      "anilistId" in movie && typeof movie.anilistId === "number"
-        ? movie.anilistId
-        : undefined;
+    const { id, mediaType, anilistId } = movie;
+    const season = mediaType === "tv" ? (options?.season ?? 1) : 1;
+    const episode = mediaType === "tv" ? (options?.episode ?? 1) : 1;
+    let sourceId = options?.sourceId ?? selectedSource;
+    if (sourceId === "vidy_anime") sourceId = "vidy";
 
-    // Anime: resolve the TMDB id so we can use the (working) movie/series
-    // provider instead of the AniList provider when possible.
-    let fallback =
-      (movie as any)?.tmdbFallback ??
-      null;
-    if (anilistId && !fallback) {
-      try {
-        const res = await fetch(`/api/anime/${anilistId}`);
-        if (res.ok) {
-          const data = await res.json();
-          fallback = data?.tmdbFallback ?? null;
-        }
-      } catch {
-        /* keep the AniList route */
-      }
-    }
-
-    setSelectedAnilistId(anilistId ?? null);
-    // Compute the mode up front: setState is async, so reading
-    // `animeSourceMode` here would still give the previous value and could
-    // put `?src=anilist` on a URL that should use the TMDB source.
-    const nextAnimeMode: "tmdb" | "anilist" = anilistId ? "tmdb" : "anilist";
-    setAnimeSourceMode(nextAnimeMode);
-    setAnimeTmdbFallback(
-      fallback && typeof fallback.id === "number" && anilistId
-        ? {
-            anilistId,
-            id: fallback.id,
-            mediaType: fallback.mediaType === "movie" ? "movie" : "tv",
-            title: fallback.title ?? "",
-          }
-        : null,
+    rememberSeed(movie);
+    startPlayback(
+      { id, mediaType, anilistId, season, episode, sourceId },
+      movie,
     );
-    if (anilistId && typeof (movie as any)?.episodes === "number") {
-      setAnimeEpisodeCount((movie as any).episodes);
-    }
     hideDetail();
     scrollToTop();
-
-    // Resume where the viewer left off (Vidy posts the position to us)
-    const stored = readWatchPositions()[
-      watchPositionKey(movie.mediaType, movie.id, nextSeason, nextEpisode)
-    ];
-    setResumeAt(stored?.currentTime && stored.currentTime > 30 ? stored.currentTime : 0);
 
     // Update watch history
     setWatchHistory((prev) => {
       const filtered = prev.filter(
-        (m) => !(m.id === movie.id && m.mediaType === movie.mediaType),
+        (m) => !(m.id === id && m.mediaType === mediaType),
       );
       return [movie, ...filtered].slice(0, 10);
     });
 
-    router.push(
-      buildWatchPath(
-        movie.mediaType,
-        movie.id,
-        nextSeason,
-        nextEpisode,
-        nextSource,
-        anilistId,
-        nextAnimeMode,
-      ),
+    window.history.pushState(
+      null,
+      "",
+      buildWatchPath(mediaType, id, season, episode, sourceId, anilistId),
     );
   }
 
@@ -1293,12 +1350,9 @@ export default function StreamDashboard({
     rememberSeed(movie);
     showDetail(movie, movie);
 
-    const path = titlePath(movie);
     // Changing only the address keeps the page in place. A router.push would
     // make the server rebuild the whole page before anything could appear.
-    // The player has to be torn down, so there it is still a real navigation.
-    if (isWatchRoute) router.push(path);
-    else window.history.pushState(null, "", path);
+    window.history.pushState(null, "", titlePath(movie));
   }
 
   async function changeDetailSeason(season: number) {
@@ -1767,9 +1821,19 @@ export default function StreamDashboard({
             className="fixed inset-0 z-40 flex h-screen w-screen flex-col bg-ink-950 pt-16 md:pt-20"
           >
             <div className="relative flex-grow overflow-auto" style={{ WebkitOverflowScrolling: "touch" }}>
+              {isResolvingAnime ? (
+                <div className="absolute inset-0 flex items-center justify-center">
+                  <Loader2
+                    aria-label="Loading the player"
+                    className="h-10 w-10 animate-spin text-frost"
+                  />
+                </div>
+              ) : (
               <iframe
                 id="player-iframe"
-                key={adGuardSandbox ? "adguard" : "plain"}
+                // A fresh frame per source: changing src in place would add a
+                // browser history entry and break the back button.
+                key={`${adGuardSandbox ? "adguard" : "plain"}:${embedUrl}`}
                 src={embedUrl}
                 className="absolute inset-0 h-full w-full border-0"
                 scrolling="no"
@@ -1779,6 +1843,7 @@ export default function StreamDashboard({
                 referrerPolicy="no-referrer"
                 style={{ pointerEvents: "auto" }}
               />
+              )}
 
               {/* Back: return to the previous step/page */}
               <button
@@ -1860,6 +1925,14 @@ export default function StreamDashboard({
                       setSelectedSource(value);
                       if (value === "vidy_anime") setAnimeSourceMode("anilist");
                       else if (value === "vidy") setAnimeSourceMode("tmdb");
+                      setResumeAt(
+                        storedPosition(
+                          selectedMediaType,
+                          selectedMovieId,
+                          season,
+                          episode,
+                        ),
+                      );
                     }}
                     className="cursor-pointer rounded-lg border border-white/10 bg-ink-850 px-3 py-1.5 text-sm text-ink-100 outline-none transition-colors focus:border-white/40"
                   >
@@ -1885,10 +1958,7 @@ export default function StreamDashboard({
                     </label>
                     <select
                       value={season}
-                      onChange={(e) => {
-                        setSeason(Number(e.target.value));
-                        setEpisode(1);
-                      }}
+                      onChange={(e) => selectEpisode(Number(e.target.value), 1)}
                       className="cursor-pointer rounded-lg border border-white/10 bg-ink-850 px-3 py-1.5 text-sm text-ink-100 outline-none transition-colors focus:border-white/40"
                     >
                       {Array.from(
@@ -1908,7 +1978,9 @@ export default function StreamDashboard({
                     <div className="flex items-center gap-2">
                       <select
                         value={episode}
-                        onChange={(e) => setEpisode(Number(e.target.value))}
+                        onChange={(e) =>
+                          selectEpisode(season, Number(e.target.value))
+                        }
                         className="w-20 rounded-lg border border-white/10 bg-ink-850 px-2 py-1.5 text-sm text-ink-100 outline-none transition-colors focus:border-white/40 sm:w-24 sm:px-3"
                       >
                         {Array.from(
@@ -1922,7 +1994,9 @@ export default function StreamDashboard({
                       </select>
                       <div className="flex gap-1">
                         <button
-                          onClick={() => setEpisode(Math.max(1, episode - 1))}
+                          onClick={() =>
+                            selectEpisode(season, Math.max(1, episode - 1))
+                          }
                           className="bg-ink-800 p-1.5 rounded hover:bg-ink-700 disabled:opacity-30"
                           disabled={episode <= 1}
                         >
@@ -1930,7 +2004,8 @@ export default function StreamDashboard({
                         </button>
                         <button
                           onClick={() => {
-                            if (episode < episodeCount) setEpisode(episode + 1);
+                            if (episode < episodeCount)
+                              selectEpisode(season, episode + 1);
                           }}
                           className="bg-ink-800 p-1.5 rounded hover:bg-ink-700 disabled:opacity-30"
                           disabled={episode >= episodeCount}
@@ -2431,9 +2506,15 @@ export default function StreamDashboard({
             <h2 className="mb-6 text-[22px] font-semibold tracking-[-0.33px] text-ink-100">
               Showing results for{" "}
               <span className="text-ink-300">&quot;{searchQuery}&quot;</span>
+              {isSearchLoading && searchResults.length > 0 && (
+                <Loader2
+                  aria-label="Finding more"
+                  className="ml-3 inline h-5 w-5 animate-spin text-frost"
+                />
+              )}
             </h2>
 
-            {isSearchLoading ? (
+            {isSearchLoading && searchResults.length === 0 ? (
               <div className="col-span-full py-20 flex flex-col items-center justify-center text-center">
                 <Loader2 className="h-10 w-10 animate-spin text-frost mb-4" />
                 <p className="text-lg font-medium text-ink-300">

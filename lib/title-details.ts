@@ -52,6 +52,36 @@ export function parseTitlePath(path: string): TitleTarget | null {
   return { id, mediaType: match[1] as MediaType };
 }
 
+export type Playback = TitleTarget & {
+  season?: number;
+  episode?: number;
+  sourceId?: string;
+  /** Which provider to use for anime: TMDB id (default) or AniList. */
+  animeMode?: "tmdb" | "anilist";
+};
+
+/** Reads a /watch address the same way the server page does. */
+export function parseWatchPath(path: string, search: string): Playback | null {
+  const match = /^\/watch\/(movie|tv|anime)\/(\d+)\/?$/.exec(path);
+  if (!match) return null;
+  const params = new URLSearchParams(search);
+  const positive = (name: string) => {
+    const value = Number(params.get(name));
+    return Number.isFinite(value) && value > 0 ? value : 1;
+  };
+  const id = Number(match[2]);
+  const isAnime = match[1] === "anime";
+  return {
+    id,
+    mediaType: isAnime ? "tv" : (match[1] as MediaType),
+    anilistId: isAnime ? id : undefined,
+    season: positive("season"),
+    episode: positive("episode"),
+    sourceId: params.get("source") ?? undefined,
+    animeMode: params.get("src") === "anilist" ? "anilist" : "tmdb",
+  };
+}
+
 export function rememberSeed(movie: TitleSeed) {
   seeds.set(titleKey(movie), movie);
 }

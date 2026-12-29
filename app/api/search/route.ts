@@ -12,6 +12,9 @@ import {
   toSearchTokens,
 } from "@/lib/search-utils";
 
+/** Lets the browser reuse a finished search for a few minutes. */
+const REUSE_HEADERS = { "Cache-Control": "private, max-age=300" };
+
 const NVIDIA_BASE_URL = "https://integrate.api.nvidia.com/v1";
 const NVIDIA_MODEL = process.env.NVIDIA_MODEL?.trim() || "openai/gpt-oss-120b";
 
@@ -130,7 +133,10 @@ export async function GET(request: Request) {
   const cacheKey = `${query.toLowerCase()}:${rawType}:${lang}:${useCloseMatchFilter}`;
   const cachedResults = searchServerCache.get(cacheKey);
   if (cachedResults) {
-    return NextResponse.json({ results: cachedResults, cached: true });
+    return NextResponse.json(
+      { results: cachedResults, cached: true },
+      { headers: REUSE_HEADERS },
+    );
   }
 
   try {
@@ -158,7 +164,10 @@ export async function GET(request: Request) {
       searchServerCache.set(cacheKey, combinedResults);
     }
 
-    return NextResponse.json({ results: combinedResults });
+    return NextResponse.json(
+      { results: combinedResults },
+      combinedResults.length > 0 ? { headers: REUSE_HEADERS } : undefined,
+    );
   } catch {
     const fallbackType = rawType === "tv" ? "tv" : "movie";
     const fallbackResults = getFallbackSearchResults(query, fallbackType);

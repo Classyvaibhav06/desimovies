@@ -725,20 +725,23 @@ export async function searchMediaByTitle(query: string, mediaType: "movie" | "tv
   const trimmedQuery = query.trim();
   if (!trimmedQuery) return [];
   const authConfig = getTmdbAuthConfig();
-  const primaryResults = await safeFetchTmdbSearchResults(authConfig, mediaType, trimmedQuery, language);
-  let mergedResults = [...primaryResults];
-  if (primaryResults.length < MIN_PRIMARY_RESULTS_FOR_NO_VARIANTS) {
-    const variants = buildSearchVariants(trimmedQuery).slice(0, SEARCH_VARIANT_LIMIT);
-    const extraResults = await Promise.all(variants.map((variant) => safeFetchTmdbSearchResults(authConfig, mediaType, variant)));
-    mergedResults = [...mergedResults, ...extraResults.flat()];
-  }
+  // Looser wordings go out alongside the real query, so a thin first answer
+  // doesn't cost a second round trip. They are ignored when it is good enough.
+  const looserResults = Promise.all(
+    buildSearchVariants(trimmedQuery)
+      .filter((variant) => variant !== trimmedQuery.toLowerCase())
+      .slice(0, SEARCH_VARIANT_LIMIT)
+      .map((variant) => safeFetchTmdbSearchResults(authConfig, mediaType, variant))
+  );
+  const primaryResults = await fetchTmdbSearchResults(authConfig, mediaType, trimmedQuery, language)
+    // Retry once on an error only: an empty answer would just come back empty.
+    .catch(() => safeFetchTmdbSearchResults(authConfig, mediaType, trimmedQuery, language));
+  const mergedResults = primaryResults.length < MIN_PRIMARY_RESULTS_FOR_NO_VARIANTS
+    ? [...primaryResults, ...(await looserResults).flat()]
+    : primaryResults;
   if (mergedResults.length === 0) return getFallbackSearchResults(trimmedQuery, mediaType);
-  const results = rankAndDedupeResults(mergedResults, trimmedQuery);
-  try {
-    const hydratedResults = await Promise.race([
-      getMediaByTmdbIds(results.map((r) => r.id), mediaType),
-      new Promise<SearchResult[]>((_, reject) => setTimeout(() => reject(new Error("Hydration timeout")), 3000))
-    ]);
-    return (hydratedResults as SearchResult[]).length > 0 ? (hydratedResults as SearchResult[]) : results;
-  } catch { return results; }
+  // Search results already carry everything a card shows. Fetching full details
+  // for each one meant up to 20 more requests, and Workers only runs six at a
+  // time, so it mostly waited three seconds and then gave up.
+  return rankAndDedupeResults(mergedResults, trimmedQuery);
 }
