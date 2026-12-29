@@ -102,6 +102,8 @@ type CategoryConfig = {
   /** `{today}` becomes the current date. */
   endpoint: string;
   mediaType: "movie" | "tv";
+  /** Second page, for a row that mostly repeats the ones above it. */
+  moreEndpoint?: string;
 };
 
 /**
@@ -131,16 +133,17 @@ const CATEGORY_CONFIGS: CategoryConfig[] = [
   { key: "top-10-movies", label: "Top 10 Movies Today", endpoint: "/trending/movie/day", mediaType: "movie" },
   indianFilms("desi-hindi", "Hindi Movies", "hi", 10),
   {
-    // Without news (10763) and talk shows (10767).
+    // Without news (10763) and talk shows (10767). The rating keeps decades of
+    // daily soaps from filling the row.
     key: "desi-shows",
     label: "Desi Shows",
-    endpoint: "/discover/tv?with_origin_country=IN&without_genres=10763,10767&vote_count.gte=5&first_air_date.lte={today}&sort_by=popularity.desc",
+    endpoint: "/discover/tv?with_origin_country=IN&without_genres=10763,10767&vote_count.gte=20&vote_average.gte=7&first_air_date.lte={today}&sort_by=popularity.desc",
     mediaType: "tv"
   },
   indianFilms("desi-tamil", "Tamil Movies", "ta", 10),
   indianFilms("desi-telugu", "Telugu Movies", "te", 10),
   { key: "top-10-tv", label: "Top 10 Shows Today", endpoint: "/trending/tv/day", mediaType: "tv" },
-  { key: "popular-movies", label: "Popular Movies", endpoint: "/movie/popular?page=1", mediaType: "movie" },
+  { key: "popular-movies", label: "Popular Movies", endpoint: "/movie/popular?page=1", moreEndpoint: "/movie/popular?page=2", mediaType: "movie" },
   indianFilms("desi-malayalam", "Malayalam Movies", "ml", 10),
   indianFilms("desi-punjabi", "Punjabi Movies", "pa", 3),
   { key: "popular-tv", label: "Popular TV Shows", endpoint: "/tv/popular?page=1", mediaType: "tv" },
@@ -437,10 +440,14 @@ async function fetchTmdb(endpoint: string, mediaType: "movie" | "tv"): Promise<M
 
 /** Indian rows skip titles without a poster instead of looking elsewhere for
     one: a page load may only make so many requests on Workers. */
-async function fetchCategory({ key, endpoint, mediaType }: CategoryConfig): Promise<MovieSummary[]> {
+async function fetchCategory({ key, endpoint, mediaType, moreEndpoint }: CategoryConfig): Promise<MovieSummary[]> {
   const today = new Date().toISOString().slice(0, 10);
   const movies = await fetchTmdb(endpoint.replace("{today}", today), mediaType);
   if (key.startsWith("desi-")) return movies.filter((movie) => movie.posterPath);
+  if (moreEndpoint) {
+    const more = await fetchTmdb(moreEndpoint, mediaType);
+    return [...movies, ...more].filter((movie) => movie.posterPath);
+  }
   return applyFanartFallbackToMovies(movies.slice(0, 16));
 }
 
