@@ -29,7 +29,9 @@ export const AD_UNITS: AdUnit[] = [
     id: "adsterra-popunder",
     name: "Popunder",
     position: "head",
-    enabled: true,
+    // Off: it lays an invisible link over the page, so the first tap anywhere,
+    // Play included, opened an ad instead.
+    enabled: false,
     code: `<script data-cfasync="false" src="https://aarems.org/1/b2ee00097fd439befcd63b236a1d6cdf"></script>`,
   },
   {
