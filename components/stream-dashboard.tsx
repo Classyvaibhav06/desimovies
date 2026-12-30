@@ -1,5 +1,4 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
-/* eslint-disable @next/next/no-img-element */
 "use client";
 
 import Image from "next/image";
@@ -12,7 +11,6 @@ import type {
   MovieSummary,
 } from "@/lib/tmdb";
 import { HeroTrailer } from "@/components/hero-trailer";
-import { NativeBanner } from "@/components/adsterra";
 import { SnowControl } from "@/components/winter/snow-control";
 import { SnowScene } from "@/components/winter/snow-scene";
 import {
@@ -94,8 +92,7 @@ type SectionKey =
   | "anime"
   | "new-popular"
   | "my-list"
-  | "categories"
-  | "sports";
+  | "categories";
 
 const GENRE_NAMES: Record<number, string> = {
   28: "Action",
@@ -133,7 +130,6 @@ const MORE_NAV = [
   { key: "new-popular", label: "New & Popular" },
   { key: "categories", label: "Categories" },
   { key: "my-list", label: "My List" },
-  { key: "sports", label: "Live Sports" },
 ] as const;
 
 /**
@@ -364,13 +360,6 @@ function mixDesiTitles(
   return [...picked.values()].slice(0, 6);
 }
 
-/** Shown until the live channel list arrives. */
-const DEFAULT_SPORTS_CHANNEL = {
-  channel_id: "49",
-  channel_name: "Sony Ten 3 HD",
-  logo_url: undefined as string | undefined,
-};
-
 /** Where the viewer left off, or 0 if they barely started. */
 function storedPosition(
   mediaType: MediaType,
@@ -438,36 +427,6 @@ export default function StreamDashboard({
   const [selectedCategoryKey, setSelectedCategoryKey] = useState<string | null>(
     null,
   );
-  const [selectedSportsChannel, setSelectedSportsChannel] = useState<any | null>(null);
-  
-  const [sportsChannels, setSportsChannels] = useState<any[]>([]);
-  const [sportsSchedule, setSportsSchedule] = useState<any>({});
-  const [isSportsLoading, setIsSportsLoading] = useState(false);
-  const [sportsTab, setSportsTab] = useState<"channels" | "schedule">("channels");
-  const [selectedSportsSource, setSelectedSportsSource] = useState<string>("watch");
-
-  const getLogoUrl = useCallback((url: string | undefined) => {
-    if (!url) return "https://images.unsplash.com/photo-1461896836934-ffe607ba8211?q=80&w=800";
-    if (url.startsWith("http")) return url;
-    return `https://dlhd.st/${url}`;
-  }, []);
-
-  const sportsHero = useMemo(() => {
-    const channel = sportsChannels[0] ?? DEFAULT_SPORTS_CHANNEL;
-    return {
-      id: channel.channel_id,
-      title: channel.channel_name,
-      category: "Live TV Channel",
-      status: "LIVE",
-      score: "Broadcasting Now",
-      odds: "Select a channel below to watch live streaming coverage",
-      backdropPath: getLogoUrl(channel.logo_url),
-      embedUrl: `https://dlhd.st/stream/stream-${channel.channel_id}.php`,
-    };
-  }, [sportsChannels, getLogoUrl]);
-
-  const hasSportsSchedule = Object.keys(sportsSchedule).length > 0;
-
   const [myList, setMyList] = useState<(MovieSummary | SearchResult)[]>([]);
   const [watchHistory, setWatchHistory] = useState<HistoryEntry[]>([]);
   const [language, setLanguage] = useState("en-US");
@@ -697,7 +656,6 @@ export default function StreamDashboard({
     const fallback = anilistId ? known?.tmdbFallback : undefined;
     playingKeyRef.current = key;
 
-    setSelectedSportsChannel(null);
     setSelectedMediaType(mediaType);
     setSelectedMovieId(id);
     setSeason(season);
@@ -777,7 +735,6 @@ export default function StreamDashboard({
 
   /** Wait for the lookup rather than load one source and swap to another. */
   const isResolvingAnime =
-    !selectedSportsChannel &&
     selectedAnilistId !== null &&
     selectedSource !== "vidy_anime" &&
     animeSourceMode === "tmdb" &&
@@ -925,9 +882,7 @@ export default function StreamDashboard({
   ]);
 
   // Name the browser tab after whatever is open.
-  const openTitle = isPlayerOpen
-    ? (selectedSportsChannel ?? selectedMovieDetails)
-    : detailMovie;
+  const openTitle = isPlayerOpen ? selectedMovieDetails : detailMovie;
   const openName =
     openTitle && openTitle.title !== "Loading..."
       ? pageTitle(openTitle.title, openTitle.releaseDate)
@@ -942,7 +897,7 @@ export default function StreamDashboard({
 
   // Season and episode counts for the player
   useEffect(() => {
-    if (!isPlayerOpen || selectedSportsChannel) return;
+    if (!isPlayerOpen) return;
     let isActive = true;
 
     async function fetchDetails() {
@@ -977,41 +932,15 @@ export default function StreamDashboard({
     };
   }, [
     isPlayerOpen,
-    selectedSportsChannel,
     selectedMovieId,
     selectedMediaType,
     selectedAnilistId,
     animeTmdbFallbackForSelection,
   ]);
 
-  useEffect(() => {
-    if (activeSection === "sports") {
-      setIsSportsLoading(true);
-      fetch("/api/sports")
-        .then((res) => res.json())
-        .then((data) => {
-          if (data.success) {
-            setSportsChannels(data.channels || []);
-            setSportsSchedule(data.schedule || {});
-          }
-        })
-        .catch((err) => console.error("Failed to load sports data:", err))
-        .finally(() => setIsSportsLoading(false));
-    }
-  }, [activeSection]);
-
   const embedUrl = useMemo(
-    () => {
-      if (selectedSportsChannel) {
-        // If the channel has a custom non-dlhd embedUrl (like youtube), use it directly
-        if (selectedSportsChannel.embedUrl && !selectedSportsChannel.embedUrl.includes("dlhd.st")) {
-          return selectedSportsChannel.embedUrl;
-        }
-        // Build the sports embed URL dynamically based on the selected server source and channel id
-        const channelId = selectedSportsChannel.id || selectedSportsChannel.channel_id;
-        return `https://dlhd.st/${selectedSportsSource}/stream-${channelId}.php`;
-      }
-      return buildEmbedUrl(
+    () =>
+      buildEmbedUrl(
         selectedMediaType,
         selectedMovieId,
         season,
@@ -1021,9 +950,8 @@ export default function StreamDashboard({
         selectedAnilistId ?? undefined,
         animeTmdbFallbackForSelection ?? undefined,
         animeSourceMode,
-      );
-    },
-    [selectedMediaType, selectedMovieId, season, episode, selectedSource, selectedSportsChannel, selectedSportsSource, resumeAt, selectedAnilistId, animeTmdbFallbackForSelection, animeSourceMode],
+      ),
+    [selectedMediaType, selectedMovieId, season, episode, selectedSource, resumeAt, selectedAnilistId, animeTmdbFallbackForSelection, animeSourceMode],
   );
 
   // Which sources the ad/redirect guard applies to right now.
@@ -1031,7 +959,7 @@ export default function StreamDashboard({
     EMBED_SOURCES.find((s) => s.id === selectedSource)?.blockAds,
   );
   const adGuardSandbox =
-    isAdGuardOn && !selectedSportsChannel && currentSourceSupportsAdGuard
+    isAdGuardOn && currentSourceSupportsAdGuard
       ? ADGUARD_SANDBOX
       : undefined;
 
@@ -1129,8 +1057,7 @@ export default function StreamDashboard({
       isHeroPaused ||
       isPlayerOpen ||
       isTrailerPlaying ||
-      heroList.length < 2 ||
-      activeSection === "sports"
+      heroList.length < 2
     ) {
       return;
     }
@@ -1143,7 +1070,6 @@ export default function StreamDashboard({
     isPlayerOpen,
     isTrailerPlaying,
     heroList.length,
-    activeSection,
     // Give every title its full time, also after picking one by hand.
     heroIndex,
   ]);
@@ -1291,7 +1217,6 @@ export default function StreamDashboard({
   function closePlayer() {
     setIsPlayerOpen(false);
     setIsPlayerChromeHidden(false);
-    setSelectedSportsChannel(null);
     if (window.location.pathname.startsWith("/watch/")) {
       playingKeyRef.current = null;
       window.history.pushState(null, "", "/");
@@ -1324,31 +1249,6 @@ export default function StreamDashboard({
         nextEpisode,
       ),
     );
-  }
-
-  function playSports(channel: any) {
-    setSelectedSportsChannel(channel);
-    setIsPlayerOpen(true);
-    scrollToTop();
-  }
-
-  function enterFullscreen() {
-    const iframe = document.getElementById("player-iframe");
-    if (iframe) {
-      try {
-        if (iframe.requestFullscreen) {
-          iframe.requestFullscreen();
-        } else if ((iframe as any).webkitRequestFullscreen) {
-          (iframe as any).webkitRequestFullscreen();
-        } else if ((iframe as any).mozRequestFullScreen) {
-          (iframe as any).mozRequestFullScreen();
-        } else if ((iframe as any).msRequestFullscreen) {
-          (iframe as any).msRequestFullscreen();
-        }
-      } catch (e) {
-        console.error("Fullscreen request failed:", e);
-      }
-    }
   }
 
   // eslint-disable-next-line @typescript-eslint/no-unused-vars
@@ -1437,7 +1337,6 @@ export default function StreamDashboard({
 
   const filteredCategories = useMemo(() => {
     let base = categories;
-    if (activeSection === "sports") return [];
     if (activeSection === "my-list")
       return [
         {
@@ -1622,11 +1521,6 @@ export default function StreamDashboard({
                         >
                           <span className="flex items-center gap-2">
                             {item.label}
-                            {item.key === "sports" && (
-                              <span className="rounded bg-red-600 px-1.5 py-0.5 text-[8px] font-black uppercase tracking-wider text-white">
-                                Live
-                              </span>
-                            )}
                           </span>
                           {item.key === "my-list" && myList.length > 0 && (
                             <span className="rounded-full bg-frost px-1.5 py-0.5 text-[9px] font-bold text-ink-950">
@@ -1782,11 +1676,6 @@ export default function StreamDashboard({
                       <span className="h-4 w-4 shrink-0" />
                     )}
                     <span className="flex-1">{item.label}</span>
-                    {"key" in item && item.key === "sports" && (
-                      <span className="rounded bg-red-600 px-1.5 py-0.5 text-[8px] font-black uppercase tracking-wider text-white">
-                        Live
-                      </span>
-                    )}
                     {item.key === "my-list" && myList.length > 0 && (
                       <span className="rounded-full bg-frost px-1.5 py-0.5 text-[9px] font-bold text-ink-950">
                         {myList.length}
@@ -1926,79 +1815,40 @@ export default function StreamDashboard({
             <div
               className={`${isPlayerChromeHidden ? "hidden" : "flex"} flex-wrap items-center gap-4 border-t border-white/10 bg-ink-900 px-4 py-4 md:px-12`}
             >
-              {selectedSportsChannel && (
-                <div className="flex flex-wrap items-end gap-3">
-                  <div className="flex flex-col gap-1">
-                    <label className="text-[10px] font-semibold uppercase tracking-[0.12em] text-ink-400">
-                      Stream Server
-                    </label>
-                    <select
-                      value={selectedSportsSource}
-                      onChange={(e) => setSelectedSportsSource(e.target.value)}
-                      className="cursor-pointer rounded-lg border border-white/10 bg-ink-850 px-3 py-1.5 text-sm text-ink-100 outline-none transition-colors focus:border-white/40"
-                    >
-                      <option value="watch">Server 1 (watch - Mobile OK)</option>
-                      <option value="cast">Server 2 (cast - Mobile OK)</option>
-                      <option value="stream">Server 3 (stream)</option>
-                      <option value="player">Server 4 (player)</option>
-                      <option value="plus">Server 5 (plus)</option>
-                      <option value="casting">Server 6 (casting)</option>
-                    </select>
-                  </div>
-                  <button
-                    onClick={enterFullscreen}
-                    className="inline-flex h-[38px] items-center gap-1.5 rounded-lg border border-white/10 bg-ink-850 px-4 text-xs font-semibold text-white transition-colors hover:bg-white/10"
-                  >
-                    Fullscreen ⛶
-                  </button>
-                  <a
-                    href={embedUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="inline-flex h-[38px] items-center gap-1.5 rounded-lg bg-frost px-4 text-xs font-semibold text-ink-950 transition-colors hover:bg-frost-hi"
-                  >
-                    Open in New Tab ↗
-                  </a>
-                </div>
-              )}
-
-              {!selectedSportsChannel && (
-                <div className="flex flex-col gap-1">
-                  <label className="text-[10px] font-semibold uppercase tracking-[0.12em] text-ink-400">
-                    Source
-                  </label>
-                  <select
-                    value={selectedSource}
-                    onChange={(e) => {
-                      const value = e.target.value;
-                      setSelectedSource(value);
-                      if (value === "vidy_anime") setAnimeSourceMode("anilist");
-                      else if (value === "vidy") setAnimeSourceMode("tmdb");
-                      setResumeAt(
-                        storedPosition(
-                          selectedMediaType,
-                          selectedMovieId,
-                          season,
-                          episode,
-                        ),
-                      );
-                    }}
-                    className="cursor-pointer rounded-lg border border-white/10 bg-ink-850 px-3 py-1.5 text-sm text-ink-100 outline-none transition-colors focus:border-white/40"
-                  >
-                    {EMBED_SOURCES.map((s) => (
-                      <option key={s.id} value={s.id}>
-                        {s.name}
-                      </option>
-                    ))}
-                    {selectedAnilistId && (
-                      <option value="vidy_anime">Anime (AniList)</option>
-                    )}
-                  </select>
-                </div>
-              )}
+              <div className="flex flex-col gap-1">
+                <label className="text-[10px] font-semibold uppercase tracking-[0.12em] text-ink-400">
+                  Source
+                </label>
+                <select
+                  value={selectedSource}
+                  onChange={(e) => {
+                    const value = e.target.value;
+                    setSelectedSource(value);
+                    if (value === "vidy_anime") setAnimeSourceMode("anilist");
+                    else if (value === "vidy") setAnimeSourceMode("tmdb");
+                    setResumeAt(
+                      storedPosition(
+                        selectedMediaType,
+                        selectedMovieId,
+                        season,
+                        episode,
+                      ),
+                    );
+                  }}
+                  className="cursor-pointer rounded-lg border border-white/10 bg-ink-850 px-3 py-1.5 text-sm text-ink-100 outline-none transition-colors focus:border-white/40"
+                >
+                  {EMBED_SOURCES.map((s) => (
+                    <option key={s.id} value={s.id}>
+                      {s.name}
+                    </option>
+                  ))}
+                  {selectedAnilistId && (
+                    <option value="vidy_anime">Anime (AniList)</option>
+                  )}
+                </select>
+              </div>
 
               {selectedMediaType === "tv" &&
-                !selectedSportsChannel &&
                 !(selectedAnilistId && animeSourceMode === "anilist") && (
                 <>
                   <div className="flex flex-col gap-1">
@@ -2067,48 +1917,46 @@ export default function StreamDashboard({
                 </>
               )}
 
-              {!selectedSportsChannel && (
-                <div className="flex flex-col gap-1">
-                  <label className="text-[10px] font-semibold uppercase tracking-[0.12em] text-ink-400">
-                    Ad Guard
-                  </label>
-                  <button
-                    onClick={() => setIsAdGuardOn((v) => !v)}
-                    disabled={!currentSourceSupportsAdGuard}
-                    title={
-                      currentSourceSupportsAdGuard
-                        ? isAdGuardOn
-                          ? "Blocking popup ads and page redirects — click to allow them"
-                          : "Popup ads and redirects are allowed — click to block them"
-                        : "This source detects sandboxed frames and refuses to play with the guard on"
-                    }
-                    className={`inline-flex h-[38px] cursor-pointer items-center gap-1.5 rounded-lg border px-4 text-xs font-semibold transition-colors ${
-                      !currentSourceSupportsAdGuard
-                        ? "cursor-not-allowed border-white/5 bg-ink-900 text-ink-400"
-                        : isAdGuardOn
-                          ? "border-emerald-500/40 bg-emerald-500/10 text-emerald-400 hover:bg-emerald-500/20"
-                          : "border-white/10 bg-ink-850 text-ink-300 hover:bg-white/10"
-                    }`}
-                  >
-                    {isAdGuardOn && currentSourceSupportsAdGuard ? (
-                      <ShieldCheck className="h-4 w-4" />
-                    ) : (
-                      <ShieldOff className="h-4 w-4" />
-                    )}
-                    {currentSourceSupportsAdGuard
+              <div className="flex flex-col gap-1">
+                <label className="text-[10px] font-semibold uppercase tracking-[0.12em] text-ink-400">
+                  Ad Guard
+                </label>
+                <button
+                  onClick={() => setIsAdGuardOn((v) => !v)}
+                  disabled={!currentSourceSupportsAdGuard}
+                  title={
+                    currentSourceSupportsAdGuard
                       ? isAdGuardOn
-                        ? "Guard On"
-                        : "Guard Off"
-                      : "Unsupported"}
-                  </button>
-                </div>
-              )}
+                        ? "Blocking popup ads and page redirects — click to allow them"
+                        : "Popup ads and redirects are allowed — click to block them"
+                      : "This source detects sandboxed frames and refuses to play with the guard on"
+                  }
+                  className={`inline-flex h-[38px] cursor-pointer items-center gap-1.5 rounded-lg border px-4 text-xs font-semibold transition-colors ${
+                    !currentSourceSupportsAdGuard
+                      ? "cursor-not-allowed border-white/5 bg-ink-900 text-ink-400"
+                      : isAdGuardOn
+                        ? "border-emerald-500/40 bg-emerald-500/10 text-emerald-400 hover:bg-emerald-500/20"
+                        : "border-white/10 bg-ink-850 text-ink-300 hover:bg-white/10"
+                  }`}
+                >
+                  {isAdGuardOn && currentSourceSupportsAdGuard ? (
+                    <ShieldCheck className="h-4 w-4" />
+                  ) : (
+                    <ShieldOff className="h-4 w-4" />
+                  )}
+                  {currentSourceSupportsAdGuard
+                    ? isAdGuardOn
+                      ? "Guard On"
+                      : "Guard Off"
+                    : "Unsupported"}
+                </button>
+              </div>
 
               <div className="w-full sm:ml-auto sm:w-auto">
                 <p className="text-sm font-medium text-white truncate max-w-xs">
-                  Playing: {selectedSportsChannel ? selectedSportsChannel.title : selectedMovieDetails?.title}
+                  Playing: {selectedMovieDetails?.title}
                 </p>
-                {selectedMediaType === "tv" && !selectedSportsChannel && (
+                {selectedMediaType === "tv" && (
                   <p className="text-xs text-ink-300">
                     S{season} E{episode}
                   </p>
@@ -2117,42 +1965,37 @@ export default function StreamDashboard({
             </div>
           </div>
         ) : (
-          (activeSection === "sports" ? sportsHero : heroMovie) && (
+          heroMovie && (
             <>
-              <div key={activeSection === "sports" ? "sports" : heroMovie.id} className="hero-art absolute inset-0 z-0">
+              <div key={heroMovie.id} className="hero-art absolute inset-0 z-0">
                 <Image
                   src={
-                    activeSection === "sports"
-                      ? sportsHero.backdropPath
-                      : (backdropUrl(heroMovie.backdropPath) ||
-                        posterUrl(heroMovie.posterPath)!)
+                    backdropUrl(heroMovie.backdropPath) ||
+                    posterUrl(heroMovie.posterPath)!
                   }
-                  alt={activeSection === "sports" ? sportsHero.title : heroMovie.title}
+                  alt={heroMovie.title}
                   fill
                   className="object-cover object-[center_28%] animate-fade-in"
                   priority
                   unoptimized={String(
-                    activeSection === "sports"
-                      ? sportsHero.backdropPath
-                      : backdropUrl(heroMovie.backdropPath) || posterUrl(heroMovie.posterPath),
+                    backdropUrl(heroMovie.backdropPath) ||
+                      posterUrl(heroMovie.posterPath),
                   ).startsWith("/")}
                 />
-                {activeSection !== "sports" && (
-                  <HeroTrailer
-                    target={heroMovie}
-                    active={
-                      !isHeroPaused &&
-                      !detailMovie &&
-                      !searchQuery &&
-                      !isMobileMenuOpen
-                    }
-                    sound={isTrailerSoundOn}
-                    onPlayingChange={setIsTrailerPlaying}
-                    onFinished={() =>
-                      setHeroIndex((prev) => (prev + 1) % heroList.length)
-                    }
-                  />
-                )}
+                <HeroTrailer
+                  target={heroMovie}
+                  active={
+                    !isHeroPaused &&
+                    !detailMovie &&
+                    !searchQuery &&
+                    !isMobileMenuOpen
+                  }
+                  sound={isTrailerSoundOn}
+                  onPlayingChange={setIsTrailerPlaying}
+                  onFinished={() =>
+                    setHeroIndex((prev) => (prev + 1) % heroList.length)
+                  }
+                />
                 {/* cinematic overlays */}
                 <div className="absolute inset-0 z-10 bg-[linear-gradient(90deg,rgba(5,9,15,0.95)_0%,rgba(5,9,15,0.72)_34%,rgba(5,9,15,0.18)_64%,rgba(5,9,15,0)_100%)]" />
                 <div className="absolute inset-0 z-10 bg-[linear-gradient(180deg,rgba(5,9,15,0.72)_0%,rgba(5,9,15,0)_24%,rgba(5,9,15,0)_60%,rgba(5,9,15,0.4)_100%)]" />
@@ -2166,86 +2009,55 @@ export default function StreamDashboard({
                   takes clicks. */}
               <div className="pointer-events-none absolute inset-x-0 bottom-0 z-[36] px-6 pb-16 md:px-10 md:pb-[14vh] lg:px-14">
                 <div
-                  key={`hero-copy-${activeSection === "sports" ? "sports" : heroMovie.id}`}
+                  key={`hero-copy-${heroMovie.id}`}
                   className="pointer-events-auto max-w-[560px] animate-banner-text"
                 >
-                  {activeSection === "sports" ? (
-                    <>
-                      <div className="mb-4 flex w-max items-center gap-2 rounded-full bg-red-600/90 px-3 py-1 text-[10px] font-black uppercase tracking-[0.18em] text-white shadow-lg">
-                        <span className="h-1.5 w-1.5 animate-ping rounded-full bg-white" />
-                        Live now
-                      </div>
-                      <h1 className="font-[var(--font-body)] text-[2.25rem] font-bold uppercase leading-none tracking-[-0.035em] hero-title md:text-[3.5rem]">
-                        {sportsHero.title}
-                      </h1>
-                    </>
-                  ) : (
-                    <>
-                      {heroLabel && (
-                        <div className="mb-4 flex items-center gap-2.5 text-sm font-semibold text-white">
-                          {heroLabel.isTop10 && (
-                            <span className="flex h-6 w-6 flex-col items-center justify-center rounded-[3px] bg-frost text-[7px] font-extrabold leading-[0.92] tracking-[0.06em] text-ink-950">
-                              <span>TOP</span>
-                              <span className="text-[12px] tracking-[-0.02em]">10</span>
-                            </span>
-                          )}
-                          <span className="text-white/95">{heroLabel.text}</span>
-                        </div>
-                      )}
-
-                      <h1 className="font-[var(--font-body)] text-[2.25rem] font-bold uppercase leading-none tracking-[-0.035em] hero-title md:text-[3.5rem]">
-                        {heroMovie.title}
-                      </h1>
-
-                      <div className="mt-4 flex flex-wrap items-center gap-x-2.5 gap-y-1 text-[13px] font-medium text-white/85 sm:text-sm">
-                        <span className="flex items-center gap-1.5 text-white">
-                          <Star className="h-3.5 w-3.5 fill-frost text-frost" />
-                          {heroMovie.rating ? heroMovie.rating.toFixed(1) : "N/A"}
+                  {heroLabel && (
+                    <div className="mb-4 flex items-center gap-2.5 text-sm font-semibold text-white">
+                      {heroLabel.isTop10 && (
+                        <span className="flex h-6 w-6 flex-col items-center justify-center rounded-[3px] bg-frost text-[7px] font-extrabold leading-[0.92] tracking-[0.06em] text-ink-950">
+                          <span>TOP</span>
+                          <span className="text-[12px] tracking-[-0.02em]">10</span>
                         </span>
-                        <span className="text-white/30">•</span>
-                        <span>{heroMovie.releaseDate?.slice(0, 4) || "TBA"}</span>
-                        <span className="text-white/30">•</span>
-                        <span>{heroMovie.mediaType === "tv" ? "Show" : "Movie"}</span>
-                        {heroGenres.map((genre) => (
-                          <span key={genre} className="flex items-center gap-2.5">
-                            <span className="text-white/30">•</span>
-                            <span>{genre}</span>
-                          </span>
-                        ))}
-                      </div>
-
-                      <p className="mt-4 line-clamp-3 max-w-xl text-sm leading-relaxed text-white/80 sm:text-[15px]">
-                        {heroMovie.overview ||
-                          "No synopsis available for this title yet."}
-                      </p>
-                    </>
-                  )}
-
-                  {activeSection === "sports" && (
-                    <div className="mt-4 flex flex-wrap items-center gap-x-2.5 gap-y-1 text-[13px] font-medium text-white/85">
-                      <span className="font-extrabold text-frost">
-                        {sportsHero.category}
-                      </span>
-                      <span className="text-white/30">•</span>
-                      <span>{sportsHero.score}</span>
+                      )}
+                      <span className="text-white/95">{heroLabel.text}</span>
                     </div>
                   )}
 
+                  <h1 className="font-[var(--font-body)] text-[2.25rem] font-bold uppercase leading-none tracking-[-0.035em] hero-title md:text-[3.5rem]">
+                    {heroMovie.title}
+                  </h1>
+
+                  <div className="mt-4 flex flex-wrap items-center gap-x-2.5 gap-y-1 text-[13px] font-medium text-white/85 sm:text-sm">
+                    <span className="flex items-center gap-1.5 text-white">
+                      <Star className="h-3.5 w-3.5 fill-frost text-frost" />
+                      {heroMovie.rating ? heroMovie.rating.toFixed(1) : "N/A"}
+                    </span>
+                    <span className="text-white/30">•</span>
+                    <span>{heroMovie.releaseDate?.slice(0, 4) || "TBA"}</span>
+                    <span className="text-white/30">•</span>
+                    <span>{heroMovie.mediaType === "tv" ? "Show" : "Movie"}</span>
+                    {heroGenres.map((genre) => (
+                      <span key={genre} className="flex items-center gap-2.5">
+                        <span className="text-white/30">•</span>
+                        <span>{genre}</span>
+                      </span>
+                    ))}
+                  </div>
+
+                  <p className="mt-4 line-clamp-3 max-w-xl text-sm leading-relaxed text-white/80 sm:text-[15px]">
+                    {heroMovie.overview ||
+                      "No synopsis available for this title yet."}
+                  </p>
+
                   <div className="mt-7 flex flex-wrap items-center gap-3">
                     <button
-                      onClick={() => {
-                        if (activeSection === "sports") {
-                          playSports(sportsHero);
-                        } else {
-                          playMovie(heroMovie);
-                        }
-                      }}
+                      onClick={() => playMovie(heroMovie)}
                       className="flex items-center gap-2.5 rounded-[10px] bg-white px-6 py-3 text-sm font-bold text-ink-950 shadow-[0_10px_30px_rgba(0,0,0,0.35)] transition-all hover:scale-[1.03] hover:bg-white/90 sm:px-8"
                     >
                       <Play className="h-[18px] w-[18px] fill-ink-950" />
                       Play
                     </button>
-                    {activeSection !== "sports" && (
                     <button
                       onClick={() => openDetail(heroMovie)}
                       className="flex items-center gap-2.5 rounded-[10px] border border-white/10 bg-white/[0.14] px-6 py-3 text-sm font-semibold text-white backdrop-blur-md transition-all hover:bg-white/[0.22] sm:px-8"
@@ -2253,13 +2065,12 @@ export default function StreamDashboard({
                       <Info className="h-[18px] w-[18px]" />
                       More info
                     </button>
-                    )}
                   </div>
                 </div>
               </div>
 
               {/* Carousel controls */}
-              {activeSection !== "sports" && heroList.length > 0 && (
+              {heroList.length > 0 && (
                 <div className="absolute bottom-6 right-4 z-20 flex items-center gap-4 sm:bottom-8 sm:right-6 md:right-12 lg:right-14">
                   <div className="flex items-center gap-0.5">
                     {heroList.map((movie, index) => (
@@ -2388,161 +2199,11 @@ export default function StreamDashboard({
               </div>
             )}
 
-            {activeSection === "sports" && (
-              <div className="space-y-6 px-6 md:px-10 lg:px-14">
-                <div className="flex flex-col gap-4 border-b border-white/10 pb-4 md:flex-row md:items-end md:justify-between">
-                  <div className="space-y-2">
-                    <h2 className="flex items-center gap-2 text-[22px] font-semibold tracking-[-0.33px] text-ink-100">
-                      Live Sports & TV
-                      <span className="brand-chip px-2 py-1 text-[10px] uppercase tracking-[0.08em]">
-                        Live
-                      </span>
-                    </h2>
-                    <p className="text-sm text-ink-400">
-                      {hasSportsSchedule
-                        ? "Live events, today's schedule and TV channels."
-                        : "Live sports TV channels."}
-                    </p>
-                  </div>
-
-                  {/* Tabs: only worth showing when there is a schedule */}
-                  {hasSportsSchedule && (
-                  <div className="flex self-start rounded-full border border-white/[0.06] bg-ink-900 p-1">
-                    <button
-                      onClick={() => setSportsTab("channels")}
-                      className={`rounded-full px-4 py-1.5 text-xs font-semibold transition-colors ${
-                        sportsTab === "channels"
-                          ? "bg-white text-ink-950"
-                          : "text-ink-300 hover:text-white"
-                      }`}
-                    >
-                      TV Channels
-                    </button>
-                    <button
-                      onClick={() => setSportsTab("schedule")}
-                      className={`rounded-full px-4 py-1.5 text-xs font-semibold transition-colors ${
-                        sportsTab === "schedule"
-                          ? "bg-white text-ink-950"
-                          : "text-ink-300 hover:text-white"
-                      }`}
-                    >
-                      Live Schedule
-                    </button>
-                  </div>
-                  )}
-                </div>
-
-                {isSportsLoading ? (
-                  <div className="flex h-64 items-center justify-center">
-                    <div className="h-8 w-8 animate-spin rounded-full border-4 border-frost border-t-transparent" />
-                  </div>
-                ) : sportsTab === "channels" || !hasSportsSchedule ? (
-                  /* Channels Grid */
-                  sportsChannels.length === 0 ? (
-                    <div className="text-center py-12 text-ink-300">No channels available at the moment.</div>
-                  ) : (
-                    <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6">
-                      {sportsChannels.map((channel) => (
-                        <div
-                          key={channel.channel_id}
-                          onClick={() =>
-                            playSports({
-                              id: channel.channel_id,
-                              title: channel.channel_name,
-                              embedUrl: `https://dlhd.st/stream/stream-${channel.channel_id}.php`,
-                            })
-                          }
-                          className="group cursor-pointer rounded-xl border border-white/[0.06] bg-ink-900 p-4 text-center transition-all duration-300 hover:-translate-y-0.5 hover:border-white/25"
-                        >
-                          <div className="relative mx-auto mb-3 flex aspect-square w-14 items-center justify-center overflow-hidden rounded-[10px] border border-white/[0.06] bg-ink-950/40 p-2">
-                            {/* eslint-disable-next-line @next/next/no-img-element */}
-                            <img
-                              src={getLogoUrl(channel.logo_url)}
-                              alt={channel.channel_name}
-                              className="max-h-full max-w-full object-contain"
-                              onError={(e) => {
-                                (e.target as HTMLImageElement).src =
-                                  "https://images.unsplash.com/photo-1461896836934-ffe607ba8211?q=80&w=800";
-                              }}
-                            />
-                          </div>
-                          <h3 className="line-clamp-2 text-[13px] font-medium leading-snug text-ink-300 transition-colors group-hover:text-ink-100">
-                            {channel.channel_name}
-                          </h3>
-                        </div>
-                      ))}
-                    </div>
-                  )
-                ) : (
-                  /* Schedule Lists */
-                    <div className="space-y-8">
-                      {Object.keys(sportsSchedule).map((dayKey) => (
-                        <div key={dayKey} className="space-y-4">
-                          <h3 className="border-b border-white/[0.06] pb-2 text-[18px] font-semibold tracking-[-0.3px] text-ink-100">{dayKey}</h3>
-                          
-                          {Object.keys(sportsSchedule[dayKey]).map((categoryKey) => (
-                            <div key={categoryKey} className="space-y-3 pl-2">
-                              <h4 className="w-fit rounded-full bg-ink-850 px-3 py-1 text-xs font-semibold text-ink-300">
-                                {categoryKey}
-                              </h4>
-                              
-                              <div className="space-y-2">
-                                {sportsSchedule[dayKey][categoryKey].map((event: any, idx: number) => (
-                                  <div
-                                    key={`${event.event}-${idx}`}
-                                    className="flex flex-col gap-4 rounded-xl border border-white/[0.06] bg-ink-900 p-4 transition-colors hover:border-white/20 sm:flex-row sm:items-center sm:justify-between"
-                                  >
-                                    <div className="space-y-1">
-                                      <span className="inline-block rounded bg-frost/15 px-2 py-0.5 text-[10px] font-bold text-frost">
-                                        {event.time} GMT
-                                      </span>
-                                      <h5 className="text-sm font-semibold text-ink-100 sm:text-base">{event.event}</h5>
-                                    </div>
-                                    
-                                    {/* Event Channels Badges */}
-                                    <div className="flex flex-wrap gap-2">
-                                      {event.channels?.map((chan: any) => (
-                                        <button
-                                          key={chan.channel_id}
-                                          onClick={() =>
-                                            playSports({
-                                              id: chan.channel_id,
-                                              title: `${event.event} (${chan.channel_name})`,
-                                              embedUrl: `https://dlhd.st/stream/stream-${chan.channel_id}.php`,
-                                            })
-                                          }
-                                          className="flex items-center gap-1.5 rounded-lg border border-white/10 bg-white/5 px-3 py-1.5 text-xs text-ink-300 transition-all hover:border-white/30 hover:bg-white/10 hover:text-white"
-                                        >
-                                          <img
-                                            src={getLogoUrl(chan.logo_url)}
-                                            alt={chan.channel_name}
-                                            className="h-4 w-4 object-contain rounded-sm"
-                                            onError={(e) => {
-                                              (e.target as HTMLImageElement).src =
-                                                "https://images.unsplash.com/photo-1461896836934-ffe607ba8211?q=80&w=800";
-                                            }}
-                                          />
-                                          {chan.channel_name}
-                                        </button>
-                                      ))}
-                                    </div>
-                                  </div>
-                                ))}
-                              </div>
-                            </div>
-                          ))}
-                        </div>
-                      ))}
-                    </div>
-                )}
-              </div>
-            )}
-
-            {filteredCategories.flatMap((category, index) => {
+            {filteredCategories.map((category) => {
               // Filtered by genre it is no longer the top 10, so no numbers.
               const isTop10 =
                 category.key.startsWith("top-10") && !selectedGenre;
-              const row = (
+              return (
                 <MovieRow
                   key={category.key}
                   title={category.label}
@@ -2556,7 +2217,6 @@ export default function StreamDashboard({
                   isInList={isInMyList}
                 />
               );
-              return index === 2 ? [row, <NativeBanner key="ad" />] : [row];
             })}
           </div>
 

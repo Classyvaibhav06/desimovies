@@ -2,7 +2,6 @@ import type { Metadata, Viewport } from "next";
 import { Bebas_Neue, Inter } from "next/font/google";
 import Script from "next/script";
 import { SmoothScrollProvider } from "@/components/smooth-scroll";
-import { AdsterraAds } from "@/components/adsterra";
 import { WinterSnow } from "@/components/winter/snowfall";
 import { SITE_TITLE, SITE_URL } from "@/lib/site";
 import "lenis/dist/lenis.css";
@@ -65,8 +64,6 @@ export default function RootLayout({
         <SmoothScrollProvider>{children}</SmoothScrollProvider>
         {/* Winter update — decorative snowfall above content, below the player */}
         <WinterSnow />
-        {/* Adsterra popunder and social bar (see lib/ads.ts) */}
-        <AdsterraAds />
         {/* Cloudflare Web Analytics */}
         <Script
           src="https://static.cloudflareinsights.com/beacon.min.js"

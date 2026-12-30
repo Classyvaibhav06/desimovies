@@ -859,32 +859,6 @@ html.lenis {
   background-position-y: 100%;
 }
 
-/* Native banner between two rows; labelled only once an ad has filled it. */
-.native-ad {
-  padding-inline: 24px;
-  overflow: hidden;
-}
-
-.native-ad:has(a, iframe)::before {
-  content: "Advertisement";
-  display: block;
-  margin-bottom: 8px;
-  font-size: 11px;
-  color: rgb(var(--c-ink-400));
-}
-
-@media (min-width: 768px) {
-  .native-ad {
-    padding-inline: 40px;
-  }
-}
-
-@media (min-width: 1024px) {
-  .native-ad {
-    padding-inline: 56px;
-  }
-}
-
 /* Mountains, mist and firs at the end of the page. */
 .snow-scene {
   position: relative;
