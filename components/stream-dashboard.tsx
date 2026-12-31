@@ -50,6 +50,7 @@ import {
   watchPositionKey,
   writeWatchPosition,
 } from "@/lib/vidy";
+import { closePopOut, popOut, useCanPopOut, usePoppedOut } from "@/lib/pop-out";
 import {
   Play,
   Pause,
@@ -74,6 +75,7 @@ import {
   MoreHorizontal,
   Snowflake,
   Star,
+  PictureInPicture2,
 } from "lucide-react";
 
 type StreamDashboardProps = {
@@ -414,6 +416,9 @@ export default function StreamDashboard({
   const [isSearchOpen, setIsSearchOpen] = useState(false);
   const [isPlayerOpen, setIsPlayerOpen] = useState(Boolean(initialPlayback));
   const [isPlayerChromeHidden, setIsPlayerChromeHidden] = useState(false);
+  const canPopOut = useCanPopOut();
+  const poppedOut = usePoppedOut();
+  const [popOutBlocked, setPopOutBlocked] = useState(false);
   // Ad/redirect guard: sandbox the embed so it can't pop tabs or navigate
   // our page away. Toggleable from the player control bar.
   const [isAdGuardOn, setIsAdGuardOn] = useState(true);
@@ -1214,6 +1219,14 @@ export default function StreamDashboard({
     if (isPlayerOpen) setIsPlayerChromeHidden(false);
   }, [isPlayerOpen]);
 
+  // Brings the film back here, picking up from where the pop-out got to.
+  function bringPlayerBack() {
+    closePopOut();
+    setResumeAt(
+      storedPosition(selectedMediaType, selectedMovieId, season, episode),
+    );
+  }
+
   function closePlayer() {
     setIsPlayerOpen(false);
     setIsPlayerChromeHidden(false);
@@ -1766,6 +1779,17 @@ export default function StreamDashboard({
                     className="h-10 w-10 animate-spin text-frost"
                   />
                 </div>
+              ) : poppedOut ? (
+                <div className="absolute inset-0 flex flex-col items-center justify-center gap-4 bg-ink-950 p-6 text-center">
+                  <p className="text-sm text-ink-100">Playing in the pop-out window</p>
+                  <button
+                    type="button"
+                    onClick={bringPlayerBack}
+                    className="rounded-lg bg-white px-5 py-2 text-sm font-bold text-ink-950 transition-colors hover:bg-white/90"
+                  >
+                    Bring it back here
+                  </button>
+                </div>
               ) : (
               <iframe
                 id="player-iframe"
@@ -1847,6 +1871,30 @@ export default function StreamDashboard({
                   )}
                 </select>
               </div>
+
+              {canPopOut && !poppedOut && (
+                <button
+                  type="button"
+                  onClick={async () =>
+                    setPopOutBlocked(
+                      !(await popOut(
+                        embedUrl,
+                        selectedMovieDetails?.title ?? "DesiMovies",
+                      )),
+                    )
+                  }
+                  className="flex items-center gap-2 self-end rounded-lg border border-white/10 bg-ink-850 px-3 py-1.5 text-sm text-ink-100 transition-colors hover:border-white/40"
+                >
+                  <PictureInPicture2 className="h-4 w-4" />
+                  Pop out
+                </button>
+              )}
+              {popOutBlocked && (
+                <p role="status" className="self-end text-[13px] text-ink-300">
+                  Your browser blocked the window. Allow pop-ups for this site
+                  and try again.
+                </p>
+              )}
 
               {selectedMediaType === "tv" &&
                 !(selectedAnilistId && animeSourceMode === "anilist") && (
